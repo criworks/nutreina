@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proteína y calorías</title>
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--ink:#1d1f1c;--muted:#6b6f68;--line:#e3e1da;
+  --accent:#2f7d5b;--accent-ink:#ffffff;--prot:#2f6fae;--warn:#b5562b;--track:#ecebe5;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141614;--card:#1d201d;--ink:#ecede8;--muted:#9da29a;--line:#2e322e;
+    --accent:#4fb487;--accent-ink:#0d1a13;--prot:#6aa6e0;--warn:#e08a5f;--track:#2a2e2a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141614;--card:#1d201d;--ink:#ecede8;--muted:#9da29a;--line:#2e322e;
+  --accent:#4fb487;--accent-ink:#0d1a13;--prot:#6aa6e0;--warn:#e08a5f;--track:#2a2e2a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+header{padding:16px 16px 4px;max-width:640px;margin:0 auto}
+header h1{font-size:1.15rem;margin:0}
+header p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+main{max-width:640px;margin:0 auto;padding:8px 16px 16px}
+section.view{display:none}
+section.view.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px}
+.card h2{font-size:1rem;margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+label{display:block;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.field{margin:0 0 10px}
+button{border:0;border-radius:10px;padding:12px 14px;min-height:46px;cursor:pointer;background:var(--track)}
+button.primary{background:var(--accent);color:var(--accent-ink);font-weight:600;width:100%}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.icon{min-height:38px;padding:6px 10px;background:transparent;border:1px solid var(--line);font-size:.85rem}
+button.danger{color:var(--warn)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border-radius:0;background:transparent}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.datebar{display:flex;gap:8px;align-items:center}
+.datebar input{flex:1;text-align:center}
+.datebar button{min-width:46px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}
+.stat b{font-size:1.35rem}
+.bar{height:12px;background:var(--track);border-radius:99px;overflow:hidden;margin:0 0 4px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.bar.prot>i{background:var(--prot)}
+.bar.over>i{background:var(--warn)}
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:10px}
+.macros div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.macros b{display:block;font-size:1.05rem}
+.macros span{font-size:.75rem;color:var(--muted)}
+ul.entries{list-style:none;margin:0;padding:0}
+ul.entries li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+ul.entries li:first-child{border-top:0}
+ul.entries .info{flex:1;min-width:0}
+ul.entries .name{font-weight:600;overflow-wrap:anywhere}
+.empty{color:var(--muted);text-align:center;padding:14px 0;font-size:.9rem}
+.preview{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.9rem;margin:0 0 10px}
+.calc{font-variant-numeric:tabular-nums;font-size:.92rem}
+.calc div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px dashed var(--line)}
+.calc div:first-child{border-top:0}
+.calc .big{font-weight:700}
+.food{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:8px;align-items:center}
+.food:first-child{border-top:0}
+.food .info{flex:1;min-width:0}
+.food .name{font-weight:600;overflow-wrap:anywhere}
+details.edit{margin-top:8px}
+.searchrow{margin:0 0 10px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs .inner{display:flex;max-width:640px;width:100%;gap:4px}
+nav.tabs button{flex:1;background:transparent;font-size:.8rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;color:var(--muted)}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+nav.tabs svg{width:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:99px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.bar.carb>i{background:#c9a227}
+.bar.fat>i{background:#9a6fb0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:0 0 10px}
+.kpis div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.kpis b{display:block;font-size:1.1rem}
+.kpis span{font-size:.75rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:99px;background:var(--track);color:var(--muted);margin-left:4px}
+.tag.hi{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.tag.ok{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+details.meal{border-top:1px solid var(--line);padding:8px 0}
+details.meal:first-of-type{border-top:0}
+details.meal summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.meal summary .muted{margin-left:auto;font-weight:400}
+details.meal summary::after{content:"＋";color:var(--muted)}
+details.meal[open] summary::after{content:"－"}
+details.meal ol,details.meal ul{margin:8px 0 0;padding-left:20px;font-size:.9rem}
+details.meal li{margin:0 0 6px}
+.note{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Proteína y calorías</h1>
+  <p id="headerGoal"></p>
+</header>
+
+<main>
+<!-- ========== HOY ========== -->
+<section class="view active" id="view-hoy">
+  <div class="card">
+    <div class="datebar">
+      <button class="ghost" id="dPrev" aria-label="Día anterior">‹</button>
+      <input type="date" id="dDate">
+      <button class="ghost" id="dNext" aria-label="Día siguiente">›</button>
+    </div>
+  </div>
+
+  <div class="card" id="summary"></div>
+
+  <div class="card">
+    <h2>Agregar</h2>
+    <div class="field">
+      <label for="aFood">Alimento</label>
+      <select id="aFood"></select>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="aGrams">Gramos</label>
+        <input id="aGrams" type="number" inputmode="decimal" min="0" step="1" placeholder="120">
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <div class="seg" id="aState">
+          <button type="button" data-v="cocido" class="on">Cocido</button>
+          <button type="button" data-v="crudo">Crudo</button>
+        </div>
+      </div>
+    </div>
+    <div class="preview" id="aPreview">Elige un alimento y los gramos.</div>
+    <button class="primary" id="aAdd">Agregar al día</button>
+  </div>
+
+  <div class="card">
+    <h2>Lo que comí</h2>
+    <ul class="entries" id="entries"></ul>
+  </div>
+</section>
+
+<!-- ========== ALIMENTOS ========== -->
+<section class="view" id="view-alimentos">
+  <div class="card">
+    <h2>Base de alimentos <span class="muted small">(valores por 100 g)</span></h2>
+    <div class="searchrow"><input id="fSearch" type="search" placeholder="Buscar…"></div>
+    <div id="foodList"></div>
+  </div>
+  <div class="card">
+    <h2 id="fFormTitle">Nuevo alimento</h2>
+    <input type="hidden" id="fId">
+    <div class="field"><label for="fNombre">Nombre</label><input id="fNombre"></div>
+    <div class="grid2">
+      <div class="field"><label for="fKcal">kcal</label><input id="fKcal" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="fProt">Proteína g</label><input id="fProt" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="fCarb">Carbohidratos g</label><input id="fCarb" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="fGrasa">Grasa g</label><input id="fGrasa" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="fFactor">Factor crudo→cocido</label><input id="fFactor" type="number" inputmode="decimal" step="any" placeholder="ej. 0,75"></div>
+      <div class="field"><label for="fPorcion">Porción sugerida g</label><input id="fPorcion" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <p class="muted small" style="margin:0 0 10px">El factor indica cuántos gramos cocidos rinde 1 g crudo (0,75 → 100 g crudo = 75 g cocido). Déjalo vacío si no aplica.</p>
+    <div class="row">
+      <button class="ghost" id="fCancel" hidden>Cancelar</button>
+      <button class="primary" id="fSave">Guardar alimento</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== PERFIL ========== -->
+<section class="view" id="view-perfil">
+  <div class="card">
+    <h2>Perfil</h2>
+    <div class="grid2">
+      <div class="field"><label for="pSexo">Sexo</label>
+        <select id="pSexo"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+      <div class="field"><label for="pEdad">Edad</label><input id="pEdad" type="number" inputmode="numeric"></div>
+      <div class="field"><label for="pPeso">Peso kg</label><input id="pPeso" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="pEstatura">Estatura cm</label><input id="pEstatura" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label for="pActividad">Factor actividad</label><input id="pActividad" type="number" inputmode="decimal" step="0.05"></div>
+      <div class="field"><label for="pDeficit">Déficit kcal</label><input id="pDeficit" type="number" inputmode="numeric" step="10"></div>
+      <div class="field"><label for="pProt">Proteína g/kg</label><input id="pProt" type="number" inputmode="decimal" step="0.1"></div>
+    </div>
+    <p class="muted small" style="margin:0">Se guarda solo al cambiar. Actividad 1,2 sedentario · 1,375 ligera · 1,55 moderada.</p>
+  </div>
+  <div class="card">
+    <h2>Metas diarias</h2>
+    <div class="seg" id="pModo" style="margin-bottom:10px">
+      <button type="button" data-v="pauta">Pauta nutricionista</button>
+      <button type="button" data-v="calc">Cálculo propio</button>
+    </div>
+    <div class="grid2" id="pautaFields">
+      <div class="field"><label for="pMKcal">kcal</label><input id="pMKcal" type="number" inputmode="numeric" step="10"></div>
+      <div class="field"><label for="pMProt">Proteína g</label><input id="pMProt" type="number" inputmode="numeric"></div>
+      <div class="field"><label for="pMCarb">Carbohidratos g</label><input id="pMCarb" type="number" inputmode="numeric"></div>
+      <div class="field"><label for="pMGrasa">Grasa g</label><input id="pMGrasa" type="number" inputmode="numeric"></div>
+    </div>
+    <p class="muted small" style="margin:0" id="modoNote"></p>
+  </div>
+  <div class="card">
+    <h2>Cálculo</h2>
+    <div class="calc" id="calc"></div>
+  </div>
+</section>
+
+<!-- ========== PLAN ========== -->
+<section class="view" id="view-plan">
+  <div class="card">
+    <h2>Mi InBody <span class="muted small">7 dic 2026</span></h2>
+    <div class="kpis">
+      <div><b>73,7</b><span>peso kg</span></div>
+      <div><b>21,5%</b><span>grasa (15,9 kg)</span></div>
+      <div><b>32,8</b><span>músculo kg</span></div>
+    </div>
+    <div class="calc">
+      <div><span>Peso objetivo</span><span>68,0 kg <span class="muted small">(−5,7 kg de grasa, 0 músculo)</span></span></div>
+      <div><span>IMC</span><span>25,8</span></div>
+      <div><span>Grasa visceral</span><span>7 <span class="tag ok">rango 1–9</span></span></div>
+      <div><span>Relación cintura-cadera</span><span>0,94 <span class="tag hi">ref 0,80–0,90</span></span></div>
+      <div><span>Grasa en el tronco</span><span>8,9 kg <span class="tag hi">222%</span></span></div>
+      <div><span>Tasa metabólica basal</span><span>1.619 kcal</span></div>
+      <div><span>Puntaje InBody</span><span>78 / 100</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Mi peso</h2>
+    <div id="wProgress"></div>
+    <div class="grid2">
+      <div class="field"><label for="wDate">Fecha</label><input id="wDate" type="date"></div>
+      <div class="field"><label for="wKg">Peso kg</label><input id="wKg" type="number" inputmode="decimal" step="0.1" placeholder="73,2"></div>
+    </div>
+    <button class="primary" id="wAdd">Guardar peso</button>
+    <ul class="entries" id="wList" style="margin-top:8px"></ul>
+    <p class="note">Pésate una vez por semana, a la misma hora y en ayunas.</p>
+  </div>
+
+  <div class="card">
+    <h2>Pauta de mi nutricionista</h2>
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+      <div><b>2.000</b><span>kcal</span></div>
+      <div><b>135</b><span>proteína g</span></div>
+      <div><b>235</b><span>carbos g</span></div>
+      <div><b>65</b><span>grasa g</span></div>
+    </div>
+    <p class="note" style="margin:0 0 8px">5 tiempos de comida, sin pasar más de 4 horas sin comer. Los cereales se pesan <b>cocidos</b> y las carnes <b>crudas</b>.</p>
+
+    <details class="meal"><summary>Desayuno y once <span class="muted small">elige 1 de 17</span></summary>
+      <ol>
+        <li>2 reb. pan integral + 1 cdta mermelada sin azúcar + 1 cda queso cottage + 200–300 ml leche protein + 1 fruta</li>
+        <li>½ marraqueta + 1 cda palta u 8 aceitunas + 2 láminas pechuga de pollo + infusión</li>
+        <li>2 reb. pan integral + 1 lámina queso + 2 huevos revueltos + 200–300 ml leche protein</li>
+        <li>3 cdas granola + 1 yogurt protein (o 200 ml leche protein) + 1 fruta + 100 g berries + infusión</li>
+        <li>Batido: ½ taza avena + ½ taza leche semi/descremada + 1 fruta + 1 scoop proteína (+ 1 cdta mantequilla de maní opcional)</li>
+        <li>2 reb. pan integral + 1 cdta mermelada sin azúcar + 2 reb. quesillo + 200–300 ml leche protein</li>
+        <li>½ marraqueta + 1 lámina queso + 2 láminas pechuga de pollo + 350–400 ml leche protein</li>
+        <li>2 reb. pan integral + 1 cda palta + 2 huevos + infusión</li>
+        <li>2 reb. pan integral + ½ lata atún con 1 yogurt natural + 1 cda palta + mostaza + hojas verdes + infusión</li>
+        <li>7 galletas de salvado + omelette (3 huevos + 2 porc. verduras + mostaza) + infusión</li>
+        <li>½ marraqueta + 2 láminas pechuga + 2 reb. quesillo + hojas verdes + tomate + 6 aceitunas</li>
+        <li>2 panqueques (80 g avena + 2 huevos + 200 ml leche protein) + relleno sin azúcar + infusión</li>
+        <li>Porridge 60 g avena + 1 fruta + 1 cda chía + 2 huevos + 1 yogurt griego + infusión</li>
+        <li>1 fajita L + 2 huevos + 2 láminas pechuga + infusión + 1 fruta</li>
+        <li>4 galletas de arroz + 2 cdtas mantequilla de maní + 200–300 ml leche protein + 1 fruta</li>
+        <li>2 reb. pan integral + 1 lámina queso + tomate + 2 láminas pechuga + infusión</li>
+        <li>2 reb. pan integral + 100 g pollo + 1 cda palta + mostaza + hojas verdes + tomate + infusión</li>
+      </ol>
+    </details>
+
+    <details class="meal"><summary>Merienda mañana o tarde <span class="muted small">elige 1 de 11</span></summary>
+      <ul>
+        <li>1 yogurt semidescremado o protein + 1 barrita de cereal</li>
+        <li>1 fruta + 1 jalea sin azúcar + 1 yogurt protein</li>
+        <li>1 fruta + 1 cdta mantequilla de maní</li>
+        <li>200 ml leche protein + 1 puñado de frutos secos sin sal</li>
+        <li>2 galletas de arroz + 1 cda mermelada o manjar sin azúcar</li>
+        <li>1 barrita de proteína</li>
+        <li>1 manzana verde + 1 cda mantequilla de maní, almendras o avellanas</li>
+        <li>120 g flan o sémola con leche descremada y endulzante</li>
+        <li>1 yogurt + 200 g berries</li>
+        <li>1½ taza de palomitas sin azúcar</li>
+        <li>1 panqueque de avena + 1 cdta manjar o mermelada sin azúcar</li>
+      </ul>
+    </details>
+
+    <details class="meal"><summary>Almuerzo <span class="muted small">elige 1 de 4</span></summary>
+      <ol>
+        <li><b>Carne magra:</b> 240 g pollo o pavo (crudo) + ¾ taza arroz integral (100 g) + 3 porc. verduras + 1 cdta aceite de oliva</li>
+        <li><b>Legumbres:</b> 2 hamburguesas de legumbres o 1½ taza lentejas + 1 huevo + ¾ taza quinoa (100 g) + 3 porc. verduras + 1 cdta aceite</li>
+        <li><b>Pescado:</b> 240 g pescado + ¾ taza cuscús (100 g) + 3 porc. verduras + 1 cdta aceite</li>
+        <li><b>Vacuno:</b> 160 g vacuno magro + 2 huevos + ¾ taza fideos integrales (100 g) + 2½ porc. verduras + 1 cdta aceite</li>
+      </ol>
+    </details>
+
+    <details class="meal"><summary>Cena <span class="muted small">elige 1 de 4</span></summary>
+      <ol>
+        <li>6 albóndigas pequeñas (carne molida 4%) + ¾ taza fideos integrales + 2 porc. verduras + 1 cdta aceite</li>
+        <li>2 hamburguesas de jurel con sofrito + 2 papas medianas + 2 porc. verduras + 1 cdta aceite</li>
+        <li>1 bowl crema de legumbres + ½ marraqueta integral tostada + 2 porc. verduras + 1 cdta aceite</li>
+        <li>240 g pechuga de pollo + 1 taza choclo + 2 porc. verduras + 1 cdta aceite</li>
+      </ol>
+      <p class="note">Cortes magros: vacuno lomo liso, filete, posta negra/rosada, pollo ganso · cerdo filete, posta, pulpa, lomo centro.</p>
+    </details>
+
+    <details class="meal"><summary>Hidratación, suplementos y entreno</summary>
+      <ul>
+        <li><b>Agua:</b> 2,4–3 L al día como mínimo; 500 ml extra después de entrenar.</li>
+        <li><b>Omega 3</b> (800 EPA / 400 DHA): 2 cápsulas con las comidas.</li>
+        <li><b>Magnesio bisglicinato</b> (200–300 mg): 1 cápsula 1 hora antes de dormir.</li>
+        <li><b>Cúrcuma + jengibre + pimienta</b> (500 mg): 1 cápsula en la mañana, antes del desayuno.</li>
+        <li><b>Post entreno (no puede faltar):</b> proteína de alto valor biológico + carbohidratos complejos.</li>
+        <li><b>Pre entreno:</b> opcional si el objetivo es composición corporal; si comes, carbohidratos simples y poca fibra o grasa.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- ========== DATOS ========== -->
+<section class="view" id="view-datos">
+  <div class="card">
+    <h2>Respaldo</h2>
+    <p class="muted small">Todo se guarda en este navegador. Exporta un JSON de vez en cuando para no perder nada.</p>
+    <div class="row" style="margin-bottom:10px">
+      <button class="ghost" id="exportBtn">Exportar JSON</button>
+      <button class="ghost" id="importBtn">Importar JSON</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <p class="muted small" id="storageInfo"></p>
+  </div>
+  <div class="card">
+    <h2>Restablecer</h2>
+    <p class="muted small">Vuelve a cargar los alimentos iniciales (no borra tu registro ni tu perfil).</p>
+    <button class="ghost" id="resetFoods" style="width:100%;margin-bottom:8px">Restaurar alimentos iniciales</button>
+    <button class="ghost danger" id="resetAll" style="width:100%">Borrar todos los datos</button>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <div class="inner">
+    <button data-tab="hoy" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Hoy</button>
+    <button data-tab="alimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Alimentos</button>
+    <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h6M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2"/><path d="M9 11l2 2 4-4M9 17h6"/></svg>Plan</button>
+    <button data-tab="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
+    <button data-tab="datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Datos</button>
+  </div>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== Almacenamiento ===================== */
+const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt_weights" };
+
+const DEFAULT_PROFILE = { sexo:"M", edad:38, peso:73.7, estatura:169, actividad:1.4, deficit:350, protGkg:1.8,
+  modo:"pauta", metaKcal:2000, metaProt:135, metaCarb:235, metaGrasa:65, pautaVer:1 };
+// Metas de la pauta de la nutricionista e InBody del 7 dic 2026.
+const PAUTA = { metaKcal:2000, metaProt:135, metaCarb:235, metaGrasa:65 };
+const INBODY = { fecha:"2026-12-07", peso:73.7, objetivo:68 };
+
+const DEFAULT_FOODS = [
+  ["pollo","Pechuga de pollo cocida",165,31,0,3.6,0.75],
+  ["lomo","Lomo liso cocido",190,27,0,8,0.75],
+  ["sobrecostilla","Sobrecostilla cocida",230,25,0,14,0.75],
+  ["salmon","Salmón cocido",206,22,0,12,0.80],
+  ["atun","Atún en agua (escurrido)",116,26,0,1,null],
+  ["huevo","Huevo entero (revuelto/frito)",150,12.5,1.1,10.5,null],
+  ["mantecoso","Queso mantecoso",350,23,1,28,null],
+  ["avena","Avena (seca)",380,13,66,7,null],
+  ["zapallo","Semillas de zapallo",560,30,11,49,null],
+  ["mani","Mantequilla de maní",590,25,20,50,null],
+  ["yogur","Yogur natural alto en proteína",44,6.2,4,0.5,null],
+  ["cottage","Queso cottage",98,11,3.4,4.3,null],
+  ["mozzarella","Mozzarella",280,22,2.2,22,null],
+  ["papa","Papa cocida (sin aceite)",87,1.9,20,0.1,null],
+  ["brocoli","Brócoli cocido",35,2.4,7,0.4,null],
+  ["esparragos","Espárragos cocidos",22,2.4,4,0.2,null],
+  ["arroz","Arroz cocido",130,2.7,28,0.3,null],
+  ["pasta","Pasta cocida",158,5.8,31,0.9,null],
+  ["pan","Pan (marraqueta, aprox.)",270,9,55,2,null],
+  ["leche","Leche entera",61,3.2,4.8,3.3,null],
+  ["mantequilla","Mantequilla",717,0.9,0.1,81,null],
+  ["aceite","Aceite (1 cda = 14 g)",884,0,0,100,null],
+  ["panintegral","Pan integral (rebanada ≈ 30 g)",250,10,43,3.5,null],
+  ["quesillo","Quesillo",100,13,3,4,null],
+  ["lecheprotein","Leche protein sin azúcar (100 ml)",55,6.2,4.6,1.2,null],
+  ["arrozintegral","Arroz integral cocido",123,2.7,25.6,1,null],
+  ["quinoa","Quinoa cocida",120,4.4,21.3,1.9,null],
+  ["lentejas","Lentejas cocidas",116,9,20,0.4,null],
+  ["pescado","Pescado blanco cocido (merluza/reineta)",105,22,0,1.5,0.80],
+  ["pavo","Pechuga de pavo cocida",135,30,0,1,0.75],
+  ["palta","Palta (1 cda ≈ 15 g)",160,2,8.5,14.7,null]
+].map(([id,nombre,kcal,prot,carb,grasa,factorCocido]) => {
+  const f = { id, nombre, kcal, prot, carb, grasa };
+  if (factorCocido) f.factorCocido = factorCocido;
+  return f;
+});
+const PORCIONES = { panintegral:60, quesillo:60, lecheprotein:250, arrozintegral:100, quinoa:100, lentejas:150, palta:15, huevo:155, yogur:150, aceite:14, mantecoso:30, avena:30, zapallo:15, mani:16, pollo:120, lomo:125, papa:200, arroz:250, pasta:200, pan:120 };
+DEFAULT_FOODS.forEach(f => { if (PORCIONES[f.id]) f.porcion = PORCIONES[f.id]; });
+
+function load(key, fallback){
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch(e){ toast("No se pudo guardar en este navegador"); }
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const state = {
+  profile: Object.assign({}, DEFAULT_PROFILE, load(KEYS.profile, {})),
+  foods: load(KEYS.foods, null) || clone(DEFAULT_FOODS),
+  log: load(KEYS.log, []),
+  weights: load(KEYS.weights, [])
+};
+// Migración única: aplica la pauta de la nutricionista a perfiles guardados antes.
+(function migrarPauta(){
+  const stored = load(KEYS.profile, null);
+  if (stored && !stored.pautaVer){
+    Object.assign(state.profile, PAUTA, { peso:INBODY.peso, estatura:169, modo:"pauta", pautaVer:1 });
+    DEFAULT_FOODS.forEach(df => { if (!state.foods.some(f => f.id === df.id)) state.foods.push(clone(df)); });
+  }
+  if (!state.profile.weightsSeeded){
+    if (!state.weights.some(w => w.fecha === INBODY.fecha)) state.weights.push({ id:"inbody-2026-12-07", fecha:INBODY.fecha, kg:INBODY.peso, nota:"InBody" });
+    state.profile.weightsSeeded = true;
+  }
+})();
+function persist(){
+  save(KEYS.profile, state.profile); save(KEYS.foods, state.foods);
+  save(KEYS.log, state.log); save(KEYS.weights, state.weights);
+}
+persist();
+
+/* ===================== Utilidades ===================== */
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+const fmt = (n, d=0) => (n==null||!isFinite(n)) ? "—" : n.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function todayISO(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function shiftISO(iso, days){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+function slug(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30) || "alimento"; }
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+const foodById = id => state.foods.find(f => f.id === id);
+
+/* ===================== Cálculos ===================== */
+function goals(p){
+  const tmb = 10*p.peso + 6.25*p.estatura - 5*p.edad + (p.sexo === "F" ? -161 : 5);
+  const mant = tmb * p.actividad;
+  const base = { tmb, mant, protMin: p.peso*1.6, protMax: p.peso*2.0 };
+  if (p.modo === "pauta") return Object.assign(base, { kcal:p.metaKcal, prot:p.metaProt, carb:p.metaCarb, grasa:p.metaGrasa, pauta:true });
+  return Object.assign(base, { kcal: mant - p.deficit, prot: p.peso*p.protGkg, carb:null, grasa:null, pauta:false });
+}
+// Convierte gramos crudos a cocidos según el factor del alimento.
+function cookedGrams(food, gramos, estado){
+  if (estado === "crudo" && food && food.factorCocido) return gramos * food.factorCocido;
+  return gramos;
+}
+function nutrients(food, gramos, estado){
+  const g = cookedGrams(food, gramos, estado), k = g/100;
+  return { g, kcal: food.kcal*k, prot: food.prot*k, carb: (food.carb||0)*k, grasa: (food.grasa||0)*k };
+}
+function dayTotals(fecha){
+  const t = { kcal:0, prot:0, carb:0, grasa:0 };
+  state.log.filter(e => e.fecha === fecha).forEach(e => {
+    const f = foodById(e.foodId); if (!f) return;
+    const n = nutrients(f, e.gramos, e.estado);
+    t.kcal+=n.kcal; t.prot+=n.prot; t.carb+=n.carb; t.grasa+=n.grasa;
+  });
+  return t;
+}
+
+/* ===================== Navegación ===================== */
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x===b));
+  document.querySelectorAll("section.view").forEach(s => s.classList.toggle("active", s.id === "view-"+b.dataset.tab));
+  window.scrollTo(0,0);
+}));
+
+/* ===================== Perfil ===================== */
+const PF = { pSexo:"sexo", pEdad:"edad", pPeso:"peso", pEstatura:"estatura", pActividad:"actividad", pDeficit:"deficit", pProt:"protGkg" };
+const PM = { pMKcal:"metaKcal", pMProt:"metaProt", pMCarb:"metaCarb", pMGrasa:"metaGrasa" };
+function fillProfile(){
+  for (const [id,k] of Object.entries(PF)) $(id).value = state.profile[k];
+  for (const [id,k] of Object.entries(PM)) $(id).value = state.profile[k];
+  const pauta = state.profile.modo === "pauta";
+  $("pModo").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === (pauta?"pauta":"calc")));
+  $("pautaFields").style.display = pauta ? "" : "none";
+  $("modoNote").textContent = pauta ? "Metas de tu nutricionista (2.000 kcal · 135 g proteína · 235 g carbos · 65 g grasa). Puedes ajustarlas si ella te cambia la pauta."
+    : "Usando el cálculo propio (Mifflin-St Jeor − déficit). Las metas de la pauta quedan guardadas.";
+}
+Object.entries(PM).forEach(([id,k]) => $(id).addEventListener("input", () => {
+  const v = num($(id).value); if (v === null || v < 0) return;
+  state.profile[k] = v; save(KEYS.profile, state.profile); renderGoals(); renderDay();
+}));
+$("pModo").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.profile.modo = b.dataset.v; save(KEYS.profile, state.profile); fillProfile(); renderGoals(); renderDay();
+});
+Object.entries(PF).forEach(([id,k]) => $(id).addEventListener("input", () => {
+  const v = k === "sexo" ? $(id).value : num($(id).value);
+  if (v === null || (k !== "sexo" && v < 0)) return;
+  state.profile[k] = v; save(KEYS.profile, state.profile); renderGoals(); renderDay();
+}));
+function renderGoals(){
+  const p = state.profile, g = goals(p);
+  $("calc").innerHTML = `
+    <div><span>TMB (Mifflin-St Jeor)<br><span class="muted small">10·${fmt(p.peso,1)} + 6,25·${fmt(p.estatura)} − 5·${p.edad} ${p.sexo==="F"?"− 161":"+ 5"}</span></span><span>${fmt(g.tmb)} kcal</span></div>
+    <div><span>Mantención<br><span class="muted small">TMB × ${fmt(p.actividad,2)}</span></span><span>${fmt(g.mant)} kcal</span></div>
+    <div class="big"><span>Meta calorías<br><span class="muted small" style="font-weight:400">${g.pauta ? "pauta nutricionista" : "mantención − "+fmt(p.deficit)}</span></span><span>${fmt(g.kcal)} kcal</span></div>
+    <div class="big"><span>Meta proteína<br><span class="muted small" style="font-weight:400">${g.pauta ? fmt(g.prot/p.peso,1)+" g/kg" : fmt(p.peso,1)+" kg × "+fmt(p.protGkg,1)+" g/kg"}</span></span><span>${fmt(g.prot)} g</span></div>
+    ${g.pauta ? `<div><span>Carbohidratos · grasa</span><span>${fmt(g.carb)} g · ${fmt(g.grasa)} g</span></div>` : ""}
+    <div><span>Rango proteína (1,6–2,0 g/kg)</span><span>${fmt(g.protMin)}–${fmt(g.protMax)} g</span></div>`;
+  $("headerGoal").textContent = `Meta: ${fmt(g.kcal)} kcal · ${fmt(g.prot)} g de proteína`;
+}
+
+/* ===================== Alimentos (CRUD) ===================== */
+function renderFoods(){
+  const q = $("fSearch").value.trim().toLowerCase();
+  const list = state.foods.filter(f => f.nombre.toLowerCase().includes(q))
+    .sort((a,b) => a.nombre.localeCompare(b.nombre,"es"));
+  $("foodList").innerHTML = list.length ? list.map(f => `
+    <div class="food">
+      <div class="info">
+        <div class="name">${esc(f.nombre)}</div>
+        <div class="muted small">${fmt(f.kcal)} kcal · P ${fmt(f.prot,1)} · C ${fmt(f.carb,1)} · G ${fmt(f.grasa,1)}${f.factorCocido?` · factor ${fmt(f.factorCocido,2)}`:""}${f.porcion?` · porción ${fmt(f.porcion)} g`:""}</div>
+      </div>
+      <button class="icon" data-edit="${esc(f.id)}">Editar</button>
+      <button class="icon danger" data-del="${esc(f.id)}" aria-label="Borrar">✕</button>
+    </div>`).join("") : `<div class="empty">${q?"Sin resultados.":"No hay alimentos. Agrega uno abajo."}</div>`;
+  renderFoodSelect();
+}
+$("fSearch").addEventListener("input", renderFoods);
+$("foodList").addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  if (ed){
+    const f = foodById(ed.dataset.edit);
+    $("fId").value = f.id; $("fNombre").value = f.nombre; $("fKcal").value = f.kcal; $("fProt").value = f.prot;
+    $("fCarb").value = f.carb ?? ""; $("fGrasa").value = f.grasa ?? ""; $("fFactor").value = f.factorCocido ?? ""; $("fPorcion").value = f.porcion ?? "";
+    $("fFormTitle").textContent = "Editar alimento"; $("fCancel").hidden = false;
+    $("fNombre").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  if (del){
+    const f = foodById(del.dataset.del), used = state.log.filter(x => x.foodId === f.id).length;
+    if (!confirm(`¿Borrar "${f.nombre}"?` + (used?`\nSe usa en ${used} registro(s), que también se borrarán.`:""))) return;
+    state.foods = state.foods.filter(x => x.id !== f.id);
+    state.log = state.log.filter(x => x.foodId !== f.id);
+    persist(); renderFoods(); renderDay(); toast("Alimento borrado");
+  }
+});
+function clearFoodForm(){
+  ["fId","fNombre","fKcal","fProt","fCarb","fGrasa","fFactor","fPorcion"].forEach(id => $(id).value = "");
+  $("fFormTitle").textContent = "Nuevo alimento"; $("fCancel").hidden = true;
+}
+$("fCancel").addEventListener("click", clearFoodForm);
+$("fSave").addEventListener("click", () => {
+  const nombre = $("fNombre").value.trim(), kcal = num($("fKcal").value), prot = num($("fProt").value);
+  if (!nombre) return toast("Falta el nombre");
+  if (kcal === null || kcal < 0) return toast("Indica las kcal por 100 g");
+  if (prot === null || prot < 0) return toast("Indica la proteína por 100 g");
+  const factor = num($("fFactor").value), porcion = num($("fPorcion").value);
+  if (factor !== null && (factor <= 0 || factor > 3)) return toast("El factor debe estar entre 0 y 3");
+  const f = { nombre, kcal, prot, carb: num($("fCarb").value) ?? 0, grasa: num($("fGrasa").value) ?? 0 };
+  if (factor) f.factorCocido = factor;
+  if (porcion) f.porcion = porcion;
+  const id = $("fId").value;
+  if (id){ const i = state.foods.findIndex(x => x.id === id); state.foods[i] = Object.assign({ id }, f); toast("Alimento actualizado"); }
+  else {
+    let nid = slug(nombre); while (foodById(nid)) nid = slug(nombre) + "-" + Math.random().toString(36).slice(2,5);
+    state.foods.push(Object.assign({ id: nid }, f)); toast("Alimento agregado");
+  }
+  persist(); clearFoodForm(); renderFoods(); renderDay();
+});
+
+/* ===================== Registro diario ===================== */
+let curDate = todayISO(), addState = "cocido";
+$("dDate").value = curDate;
+$("dDate").addEventListener("change", () => { curDate = $("dDate").value || todayISO(); renderDay(); });
+$("dPrev").addEventListener("click", () => { curDate = shiftISO(curDate,-1); $("dDate").value = curDate; renderDay(); });
+$("dNext").addEventListener("click", () => { curDate = shiftISO(curDate, 1); $("dDate").value = curDate; renderDay(); });
+
+function renderFoodSelect(){
+  const sel = $("aFood"), prev = sel.value;
+  const sorted = [...state.foods].sort((a,b) => a.nombre.localeCompare(b.nombre,"es"));
+  sel.innerHTML = `<option value="">Elige…</option>` + sorted.map(f => `<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join("");
+  if (foodById(prev)) sel.value = prev;
+  updateAddForm();
+}
+$("aState").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  addState = b.dataset.v;
+  $("aState").querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b));
+  updatePreview();
+});
+$("aFood").addEventListener("change", () => {
+  const f = foodById($("aFood").value);
+  if (f && f.porcion && !$("aGrams").value) $("aGrams").value = f.porcion;
+  updateAddForm();
+});
+$("aGrams").addEventListener("input", updatePreview);
+function updateAddForm(){
+  const f = foodById($("aFood").value), crudo = $("aState").querySelector('[data-v="crudo"]');
+  const canRaw = !!(f && f.factorCocido);
+  crudo.disabled = !canRaw; crudo.title = canRaw ? "" : "Este alimento no tiene factor crudo→cocido";
+  crudo.style.opacity = canRaw ? "" : ".4";
+  if (!canRaw && addState === "crudo"){ addState = "cocido"; $("aState").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v==="cocido")); }
+  updatePreview();
+}
+function updatePreview(){
+  const f = foodById($("aFood").value), g = num($("aGrams").value);
+  if (!f || !g || g <= 0){ $("aPreview").textContent = "Elige un alimento y los gramos."; return; }
+  const n = nutrients(f, g, addState);
+  const conv = addState === "crudo" ? `${fmt(g)} g crudo → <b>${fmt(n.g)} g cocido</b> · ` : "";
+  $("aPreview").innerHTML = `${conv}<b>${fmt(n.kcal)} kcal</b> · <b>${fmt(n.prot,1)} g proteína</b> · C ${fmt(n.carb,1)} · G ${fmt(n.grasa,1)}`;
+}
+$("aAdd").addEventListener("click", () => {
+  const f = foodById($("aFood").value), g = num($("aGrams").value);
+  if (!f) return toast("Elige un alimento");
+  if (!g || g <= 0 || g > 5000) return toast("Ingresa gramos válidos");
+  state.log.push({ id: uid(), fecha: curDate, foodId: f.id, gramos: g, estado: addState });
+  save(KEYS.log, state.log);
+  $("aGrams").value = ""; updatePreview(); renderDay(); toast("Agregado");
+});
+
+function bar(label, val, goal, cls, unit, dec){
+  const pct = goal > 0 ? Math.min(100, val/goal*100) : 0, over = val > goal;
+  const left = goal - val;
+  return `<div class="stat"><span>${label}</span><span><b>${fmt(val,dec)}</b> <span class="muted">/ ${fmt(goal,dec)} ${unit}</span></span></div>
+    <div class="bar ${cls} ${over && cls!=="prot" ? "over":""}"><i style="width:${pct}%"></i></div>
+    <div class="muted small" style="margin-bottom:10px">${left >= 0 ? `Faltan <b style="color:var(--ink)">${fmt(left,dec)} ${unit}</b>` : `Te pasaste por <b style="color:var(--warn)">${fmt(-left,dec)} ${unit}</b>`}</div>`;
+}
+function renderDay(){
+  const g = goals(state.profile), t = dayTotals(curDate);
+  $("summary").innerHTML = bar("Calorías", t.kcal, g.kcal, "", "kcal", 0) + bar("Proteína", t.prot, g.prot, "prot", "g", 0) +
+    (g.pauta ? bar("Carbohidratos", t.carb, g.carb, "carb", "g", 0) + bar("Grasa", t.grasa, g.grasa, "fat", "g", 0) : "") +
+    `<div class="macros"><div><b>${fmt(t.kcal)}</b><span>kcal</span></div><div><b>${fmt(t.prot,1)}</b><span>prot g</span></div><div><b>${fmt(t.carb,1)}</b><span>carb g</span></div><div><b>${fmt(t.grasa,1)}</b><span>grasa g</span></div></div>`;
+  const items = state.log.filter(e => e.fecha === curDate);
+  $("entries").innerHTML = items.length ? items.map(e => {
+    const f = foodById(e.foodId); if (!f) return "";
+    const n = nutrients(f, e.gramos, e.estado);
+    const grams = e.estado === "crudo" ? `${fmt(e.gramos)} g crudo (${fmt(n.g)} g cocido)` : `${fmt(e.gramos)} g`;
+    return `<li><div class="info"><div class="name">${esc(f.nombre)}</div>
+      <div class="muted small">${grams} · ${fmt(n.kcal)} kcal · ${fmt(n.prot,1)} g prot</div></div>
+      <button class="icon danger" data-rm="${esc(e.id)}" aria-label="Borrar">✕</button></li>`;
+  }).join("") : `<li class="empty" style="display:block">Nada registrado este día.</li>`;
+}
+$("entries").addEventListener("click", e => {
+  const b = e.target.closest("[data-rm]"); if (!b) return;
+  state.log = state.log.filter(x => x.id !== b.dataset.rm); save(KEYS.log, state.log); renderDay(); toast("Borrado");
+});
+
+/* ===================== Peso ===================== */
+$("wDate").value = todayISO();
+function renderWeights(){
+  const ws = [...state.weights].sort((a,b) => b.fecha.localeCompare(a.fecha));
+  const last = ws[0], start = INBODY.peso, target = INBODY.objetivo;
+  if (last){
+    const bajado = start - last.kg, falta = last.kg - target;
+    const pct = Math.max(0, Math.min(100, bajado/(start-target)*100));
+    $("wProgress").innerHTML = `<div class="stat"><span>Actual</span><span><b>${fmt(last.kg,1)}</b> <span class="muted">→ meta ${fmt(target,1)} kg</span></span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="muted small" style="margin-bottom:10px">${bajado>0?`Llevas <b style="color:var(--ink)">−${fmt(bajado,1)} kg</b> desde el InBody · `:""}${falta>0?`faltan ${fmt(falta,1)} kg`:"¡Meta alcanzada!"}</div>`;
+  } else $("wProgress").innerHTML = "";
+  $("wList").innerHTML = ws.map(w => `<li><div class="info"><div class="name">${fmt(w.kg,1)} kg ${w.nota?`<span class="tag">${esc(w.nota)}</span>`:""}</div>
+    <div class="muted small">${new Date(w.fecha+"T12:00:00").toLocaleDateString("es-CL",{day:"numeric",month:"short",year:"numeric"})}</div></div>
+    <button class="icon danger" data-wrm="${esc(w.id)}" aria-label="Borrar">✕</button></li>`).join("");
+}
+$("wAdd").addEventListener("click", () => {
+  const kg = num($("wKg").value), fecha = $("wDate").value || todayISO();
+  if (!kg || kg < 30 || kg > 250) return toast("Ingresa un peso válido");
+  state.weights = state.weights.filter(w => w.fecha !== fecha || w.nota);
+  state.weights.push({ id: uid(), fecha, kg });
+  save(KEYS.weights, state.weights); $("wKg").value = ""; renderWeights(); toast("Peso guardado");
+});
+$("wList").addEventListener("click", e => {
+  const b = e.target.closest("[data-wrm]"); if (!b) return;
+  if (!confirm("¿Borrar este registro de peso?")) return;
+  state.weights = state.weights.filter(w => w.id !== b.dataset.wrm); save(KEYS.weights, state.weights); renderWeights();
+});
+
+/* ===================== Exportar / importar ===================== */
+$("exportBtn").addEventListener("click", async () => {
+  const data = { version:1, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights };
+  const json = JSON.stringify(data, null, 2), filename = `nutricion-${todayISO()}.json`;
+  // Dentro del visor de claude.ai se usa su API de descargas; abierto como archivo, un enlace normal.
+  if (window.claude && typeof window.claude.use === "function"){
+    let dl = null; try { dl = await window.claude.use("downloads"); } catch(e){}
+    if (dl){
+      try { await dl.save({ filename, data: json }); toast("Respaldo exportado"); }
+      catch(err){ toast(err && err.code === "declined" ? "Exportación cancelada" : "No se pudo exportar aquí"); }
+      return;
+    }
+  }
+  const blob = new Blob([json], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Respaldo exportado");
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || typeof d !== "object" || !Array.isArray(d.foods) || !Array.isArray(d.log)) throw new Error("formato");
+    if (!confirm("Esto reemplazará todos los datos actuales por los del archivo. ¿Continuar?")) return;
+    state.profile = Object.assign({}, DEFAULT_PROFILE, d.profile || {});
+    state.foods = d.foods; state.log = d.log; state.weights = Array.isArray(d.weights) ? d.weights : [];
+    persist(); renderAll(); toast("Datos importados");
+  } catch(err){ toast("Archivo no válido"); }
+  finally { e.target.value = ""; }
+});
+$("resetFoods").addEventListener("click", () => {
+  if (!confirm("¿Restaurar los alimentos iniciales? Los alimentos que agregaste se mantienen; los iniciales vuelven a sus valores originales.")) return;
+  DEFAULT_FOODS.forEach(df => { const i = state.foods.findIndex(f => f.id === df.id); if (i>=0) state.foods[i] = clone(df); else state.foods.push(clone(df)); });
+  persist(); renderAll(); toast("Alimentos restaurados");
+});
+$("resetAll").addEventListener("click", () => {
+  if (!confirm("¿Borrar TODO (perfil, alimentos, registro y peso)? Exporta un respaldo antes si lo necesitas.")) return;
+  Object.values(KEYS).forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+  state.profile = clone(DEFAULT_PROFILE); state.foods = clone(DEFAULT_FOODS); state.log = []; state.weights = [];
+  persist(); renderAll(); toast("Datos borrados");
+});
+function renderStorageInfo(){
+  $("storageInfo").textContent = `${state.foods.length} alimentos · ${state.log.length} registros · ${new Set(state.log.map(e=>e.fecha)).size} días con datos`;
+}
+
+/* ===================== Inicio ===================== */
+function renderAll(){ fillProfile(); renderGoals(); renderFoods(); renderDay(); renderWeights(); renderStorageInfo(); }
+document.querySelector('[data-tab="datos"]').addEventListener("click", renderStorageInfo);
+renderAll();
+
+// Exponer para pruebas desde la consola
+window.NT = { state, goals, nutrients, dayTotals, foodById };
+})();
+</script>
+</body>
+</html>
