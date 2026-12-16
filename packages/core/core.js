@@ -24,6 +24,60 @@
   const resultado = (errores, advertencias, valor) =>
     ({ ok: errores.length === 0, errores, advertencias, valor: errores.length ? null : valor });
 
+  /* ---------- Catálogo inicial ---------- */
+
+  // Lo que trae la app la primera vez (y al "Restaurar alimentos iniciales").
+  // Vive acá para que la web y la app móvil partan del mismo catálogo.
+  // Valores por 100 g cocidos; el último número es el factor crudo→cocido.
+  const ALIMENTOS = [
+  ["pollo","Pechuga de pollo cocida",165,31,0,3.6,0.75],
+  ["lomo","Lomo liso cocido",190,27,0,8,0.75],
+  ["sobrecostilla","Sobrecostilla cocida",230,25,0,14,0.75],
+  ["salmon","Salmón cocido",206,22,0,12,0.80],
+  ["atun","Atún en agua (escurrido)",116,26,0,1,null],
+  ["huevo","Huevo entero (revuelto/frito)",150,12.5,1.1,10.5,null],
+  ["mantecoso","Queso mantecoso",350,23,1,28,null],
+  ["avena","Avena (seca)",380,13,66,7,null],
+  ["zapallo","Semillas de zapallo",560,30,11,49,null],
+  ["mani","Mantequilla de maní",590,25,20,50,null],
+  ["yogur","Yogur natural alto en proteína",44,6.2,4,0.5,null],
+  ["cottage","Queso cottage",98,11,3.4,4.3,null],
+  ["mozzarella","Mozzarella",280,22,2.2,22,null],
+  ["papa","Papa cocida (sin aceite)",87,1.9,20,0.1,null],
+  ["brocoli","Brócoli cocido",35,2.4,7,0.4,null],
+  ["esparragos","Espárragos cocidos",22,2.4,4,0.2,null],
+  ["arroz","Arroz cocido",130,2.7,28,0.3,null],
+  ["pasta","Pasta cocida",158,5.8,31,0.9,null],
+  ["pan","Pan (marraqueta, aprox.)",270,9,55,2,null],
+  ["leche","Leche entera",61,3.2,4.8,3.3,null],
+  ["mantequilla","Mantequilla",717,0.9,0.1,81,null],
+  ["aceite","Aceite (1 cda = 14 g)",884,0,0,100,null],
+  ["panintegral","Pan integral (rebanada ≈ 30 g)",250,10,43,3.5,null],
+  ["quesillo","Quesillo",100,13,3,4,null],
+  ["lecheprotein","Leche protein sin azúcar (100 ml)",55,6.2,4.6,1.2,null],
+  ["arrozintegral","Arroz integral cocido",123,2.7,25.6,1,null],
+  ["quinoa","Quinoa cocida",120,4.4,21.3,1.9,null],
+  ["lentejas","Lentejas cocidas",116,9,20,0.4,null],
+  ["pescado","Pescado blanco cocido (merluza/reineta)",105,22,0,1.5,0.80],
+  ["pavo","Pechuga de pavo cocida",135,30,0,1,0.75],
+  ["palta","Palta (1 cda ≈ 15 g)",160,2,8.5,14.7,null]
+];
+  // Porción habitual en gramos, para precargar el campo.
+  const PORCIONES = { panintegral:60, quesillo:60, lecheprotein:250, arrozintegral:100, quinoa:100, lentejas:150, palta:15, huevo:155, yogur:150, aceite:14, mantecoso:30, avena:30, zapallo:15, mani:16, pollo:120, lomo:125, papa:200, arroz:250, pasta:200, pan:120 };
+  const PERFIL = { sexo: "M", edad: 38, peso: 73.7, estatura: 169, actividad: 1.4, deficit: 350, protGkg: 1.8,
+    modo: "pauta", metaKcal: 2000, metaProt: 135, metaCarb: 235, metaGrasa: 65, pautaVer: 1 };
+
+  // Devuelven copias nuevas: quien las recibe puede modificarlas sin tocar el catálogo.
+  function alimentosIniciales() {
+    return ALIMENTOS.map(([id, nombre, kcal, prot, carb, grasa, factorCocido]) => {
+      const f = { id, nombre, kcal, prot, carb, grasa };
+      if (factorCocido) f.factorCocido = factorCocido;
+      if (PORCIONES[id]) f.porcion = PORCIONES[id];
+      return f;
+    });
+  }
+  function perfilInicial() { return Object.assign({}, PERFIL); }
+
   /* ---------- Metas ---------- */
 
   // En modo "pauta" mandan las metas de la nutricionista; el cálculo propio
@@ -188,5 +242,5 @@
     return resultado(errores, [], a);
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, GRAMOS_MAX };
 });

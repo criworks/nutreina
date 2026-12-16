@@ -12,7 +12,8 @@ en la raíz, que enlaza `@nutreina/core` dentro de las apps.
 
 - `packages/core/` (`@nutreina/core`): el dominio. `core.js` sin DOM, sin
   localStorage, sin leer el reloj; lo que depende del entorno (fecha, id,
-  alimentos) entra como argumento. Corre igual en el navegador (`window.NTCore`),
+  alimentos) entra como argumento. El catálogo inicial (`alimentosIniciales()`,
+  `perfilInicial()`) también vive acá, para que web y móvil partan iguales. Corre igual en el navegador (`window.NTCore`),
   en Node y en la app móvil (`require`). Tipos del contrato en `index.d.ts`: una
   prueba falla si no coinciden con lo que exporta `core.js`. Pruebas en `test/`.
 - `apps/web/` (`@nutreina/web`): `index.html` (pantallas y almacenamiento; carga
@@ -25,7 +26,9 @@ en la raíz, que enlaza `@nutreina/core` dentro de las apps.
 - `apps/web/tokens.css` **se genera** con `npm run tokens:css` y nunca se edita a
   mano: una prueba falla si quedó desincronizado. Otra falla si el `<style>` de
   `index.html` escribe un color suelto en vez de usar una variable.
-- `npm test` en la raíz corre las pruebas de todos los paquetes.
+- `apps/mobile/` (`@nutreina/mobile`): la app Expo. Ver "App móvil" abajo y su README.
+- `npm test` en la raíz corre las pruebas de todos los paquetes (en la móvil: typecheck
+  estricto + pruebas con `node --test`).
 
 Se publica como artifact de claude.ai con tres archivos: `apps/web/index.html` como
 `index.html`, `apps/web/tokens.css` como `tokens.css` y `packages/core/core.js`
@@ -89,13 +92,25 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 - Un fix visual va al token o al componente compartido; si aplica a una sola
   pantalla, se arregla ahí pero con un token que ya existe.
 
-## App móvil (en camino)
+## App móvil
 
-Expo + React Native + TypeScript estricto, en `apps/mobile`. Datos solo en el
-teléfono (sin API, base de datos ni login), salvo que la persona decida otra cosa.
-Orden: tokens → esqueleto con una sola pantalla (registrar una comida) → importar
-el respaldo JSON → el resto, una funcionalidad por PR. La versión web de un solo
-archivo sigue funcionando mientras tanto.
+Expo (SDK 58) + React Native + TypeScript estricto + Expo Router, en `apps/mobile`.
+Datos solo en el teléfono (AsyncStorage, **mismas claves `nt_*` y misma forma que la
+web**, para que el respaldo JSON se importe tal cual), sin API, base de datos ni
+login, salvo que la persona decida otra cosa.
+
+- Código por funcionalidad en `src/features/<feature>/` con `index.ts` como superficie;
+  rutas en `src/app/`. Colores y medidas solo desde los tokens (una prueba falla si
+  aparece un color suelto). La fecha y los ids se resuelven en `src/datos/entorno.ts`
+  y entran al core como argumento.
+- Toda comida se anota por `Core.registrarComida()` dentro de `useDia`; una prueba
+  falla si otro archivo escribe el log. Sin reintentos: si guardar falla, se revierte
+  y se informa.
+- Revisión: la persona en su teléfono con Expo Go (`npx expo start`); app instalable
+  con `eas build --profile preview` (APK). Guía en `apps/mobile/README.md`.
+- Orden: Hoy/registrar (hecho) → importar el respaldo JSON → armar el plato, editar,
+  menús, Plan, alimentos, de a una por PR. La web de un solo archivo sigue siendo la
+  app de uso real hasta que la móvil tenga importar respaldo.
 
 ## Fases 7–8 — Revisión y entrega
 
