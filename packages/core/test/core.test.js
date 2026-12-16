@@ -194,3 +194,42 @@ test("el catálogo y el perfil iniciales se entregan como copias", () => {
   assert.notEqual(C.alimentosIniciales()[0].kcal, -1);
   assert.equal(C.perfilInicial().metaKcal, 2000);
 });
+
+/* ---------- Respaldo ---------- */
+
+// Lo que hacía la web al importar antes de que la lectura pasara al core.
+function importarViejo(texto, estado) {
+  const d = JSON.parse(texto);
+  if (!d || typeof d !== "object" || !Array.isArray(d.foods) || !Array.isArray(d.log)) throw new Error("formato");
+  const s = Object.assign({}, estado);
+  s.profile = Object.assign({}, C.perfilInicial(), d.profile || {});
+  s.foods = d.foods; s.log = C.congelarRegistros(d.log, d.foods).registros; s.weights = Array.isArray(d.weights) ? d.weights : [];
+  if (Array.isArray(d.menus)) s.menus = d.menus;
+  return s;
+}
+const estadoPrevio = { profile: C.perfilInicial(), foods: alimentos, log: [], weights: [], menus: [{ id: "m0", nombre: "Previo", items: [] }] };
+
+test("replay: leer un respaldo deja el mismo estado que la importación vieja de la web", () => {
+  const casos = [
+    { version: 2, profile: { peso: 72 }, foods: alimentos, log: logViejo, weights: [{ id: "w", fecha: "2026-12-07", kg: 73.7 }], menus: [] },
+    { foods: alimentos, log: logViejo },                       // respaldo antiguo: sin perfil, peso ni menús
+    C.armarRespaldo({ profile: C.perfilInicial(), foods: alimentos, log: C.congelarRegistros(logViejo, alimentos).registros, weights: [], menus: estadoPrevio.menus }, "2026-12-16T00:00:00Z")
+  ];
+  for (const caso of casos) {
+    const texto = JSON.stringify(caso);
+    const r = C.leerRespaldo(texto);
+    assert.equal(r.ok, true);
+    const nuevo = Object.assign({}, estadoPrevio, r.valor, { menus: r.valor.menus || estadoPrevio.menus });
+    assert.deepEqual(nuevo, importarViejo(texto, estadoPrevio));
+  }
+});
+
+test("un respaldo sin alimentos o registro, o que no es JSON, no se lee", () => {
+  for (const malo of ["{", "null", "[]", JSON.stringify({ foods: [] }), JSON.stringify({ log: [] })])
+    assert.deepEqual(C.leerRespaldo(malo).errores, ["Archivo no válido"]);
+});
+
+test("un respaldo informa los registros huérfanos", () => {
+  const r = C.leerRespaldo({ foods: alimentos, log: logViejo });
+  assert.equal(r.advertencias.length, 1);
+});

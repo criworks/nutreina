@@ -103,14 +103,20 @@ login, salvo que la persona decida otra cosa.
   rutas en `src/app/`. Colores y medidas solo desde los tokens (una prueba falla si
   aparece un color suelto). La fecha y los ids se resuelven en `src/datos/entorno.ts`
   y entran al core como argumento.
-- Toda comida se anota por `Core.registrarComida()` dentro de `useDia`; una prueba
-  falla si otro archivo escribe el log. Sin reintentos: si guardar falla, se revierte
-  y se informa.
+- Los datos viven en `src/datos/store.ts`, compartido por todas las pantallas y **único
+  lugar que escribe** en el teléfono (una prueba falla si otro archivo lo hace). Las
+  comidas entran por `Core.registrarComida()`; sin reintentos: si guardar falla, se
+  revierte y se informa.
+- Respaldo: `Core.armarRespaldo()` / `Core.leerRespaldo()` arman y leen el mismo JSON
+  en la web y en el teléfono (pestaña Datos: importar con el selector de archivos,
+  exportar con el menú de compartir). Una prueba de replay compara la lectura con la
+  importación vieja de la web.
 - Revisión: la persona en su teléfono con Expo Go (`npx expo start`); app instalable
   con `eas build --profile preview` (APK). Guía en `apps/mobile/README.md`.
-- Orden: Hoy/registrar (hecho) → importar el respaldo JSON → armar el plato, editar,
-  menús, Plan, alimentos, de a una por PR. La web de un solo archivo sigue siendo la
-  app de uso real hasta que la móvil tenga importar respaldo.
+- Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato, editar,
+  menús, Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
+  menús, peso, perfil, alimentos propios) se mantiene al importar y vuelve a salir al
+  exportar, así que se puede ir y volver entre web y teléfono sin perder nada.
 
 ## Fases 7–8 — Revisión y entrega
 

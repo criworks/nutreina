@@ -118,3 +118,12 @@ export function validarAlimento(input: { nombre?: string; kcal?: number | null; 
 /** Catálogo con que parte la app. Copias nuevas en cada llamada. */
 export function alimentosIniciales(): Alimento[];
 export function perfilInicial(): Perfil;
+
+export interface Peso { id: string; fecha: string; kg: number; nota?: string; }
+export interface MenuGuardado { id: string; nombre: string; items: ItemMenu[]; }
+export interface DatosApp { profile: Perfil; foods: Alimento[]; log: Registro[]; weights: Peso[]; menus: MenuGuardado[]; }
+/** Formato del respaldo JSON (version 2), igual en la web y en la app móvil. */
+export interface Respaldo extends DatosApp { version: 2; exportado: string; }
+export function armarRespaldo(estado: DatosApp, exportado: string): Respaldo;
+/** menus: null significa "el respaldo no traía menús: dejar los que había". */
+export function leerRespaldo(entrada: string | unknown): Resultado<Omit<DatosApp, "menus"> & { menus: MenuGuardado[] | null }>;
