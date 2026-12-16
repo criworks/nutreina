@@ -46,8 +46,20 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   un respaldo) con `congelarRegistros()`, usando el catálogo de ese momento, que es
   lo que la app mostraba. La prueba de replay compara contra la cuenta vieja.
 
+## Fases 7–8 — Revisión y entrega
+
+- Se usa en el teléfono como **un solo archivo HTML** pasado por Bluetooth:
+  `npm run build` genera `dist/nutricion.html` (core.js adentro). Ese archivo se
+  genera, nunca se edita a mano.
+- También se publica como artifact de claude.ai (`index.html` + `core.js`). Cada
+  copia guarda sus datos por separado en su navegador: el respaldo JSON (Datos →
+  Exportar / Importar) es la forma de moverlos.
+- Antes de publicar un cambio que convierte datos, la persona exporta un respaldo.
+- La revisión visual la hace la persona en su teléfono. Fases 0–2 revisadas ahí el 2026-12-15.
+
 ## Pendientes (esperan su turno)
 
 - Menús prehechos, definidos a partir de lo que ya se registra suelto.
+- Pantalla para armar el plato (el core ya tiene `simularPlato`).
 - Pantalla para editar un registro individual (el core ya lo soporta).
 - Calculadora de queso, gráfico semanal de peso, pulido.
