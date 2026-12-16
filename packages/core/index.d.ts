@@ -23,7 +23,8 @@ export interface Alimento {
   grasa?: number;
   /** gramos cocidos por gramo crudo */
   factorCocido?: number;
-  porcion?: unknown;
+  /** porción habitual en gramos */
+  porcion?: number;
 }
 
 /** Copia congelada del alimento dentro de un registro (Fase 2). */
@@ -64,6 +65,7 @@ export interface Perfil {
   metaProt?: number;
   metaCarb?: number;
   metaGrasa?: number;
+  pautaVer?: number;
 }
 
 export interface Metas {
@@ -112,4 +114,7 @@ export function simularPlato(totalesActuales: Totales, m: Pick<Metas, Macro>, it
 export function registrarComida(entrada: EntradaComida, ctx: { alimentos: Alimento[]; id: string }): Resultado<Registro>;
 export function editarRegistro(registro: Registro, cambios: CambiosRegistro): Resultado<Registro>;
 export function validarMenu(input: { id?: string; nombre?: string; items?: Array<{ foodId: string; gramos: number | string; estado?: string }> }, ctx: { alimentos: Alimento[]; menus?: Menu[] }): Resultado<Menu>;
-export function validarAlimento(input: { nombre?: string; kcal?: number | null; prot?: number | null; carb?: number | null; grasa?: number | null; factorCocido?: number | null; porcion?: unknown }): Resultado<Omit<Alimento, "id">>;
+export function validarAlimento(input: { nombre?: string; kcal?: number | null; prot?: number | null; carb?: number | null; grasa?: number | null; factorCocido?: number | null; porcion?: number | null }): Resultado<Omit<Alimento, "id">>;
+/** Catálogo con que parte la app. Copias nuevas en cada llamada. */
+export function alimentosIniciales(): Alimento[];
+export function perfilInicial(): Perfil;

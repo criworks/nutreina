@@ -179,3 +179,18 @@ test("index.d.ts declara exactamente lo que exporta core.js", () => {
   const declarados = [...dts.matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]).sort();
   assert.deepEqual(declarados, Object.keys(C).sort());
 });
+
+/* ---------- Catálogo inicial ---------- */
+
+test("el catálogo inicial tiene ids únicos y valores válidos", () => {
+  const cat = C.alimentosIniciales();
+  assert.equal(new Set(cat.map(a => a.id)).size, cat.length);
+  for (const a of cat) assert.equal(C.validarAlimento(a).ok, true, a.id);
+  assert.equal(cat.find(a => a.id === "pollo").porcion, 120);
+});
+
+test("el catálogo y el perfil iniciales se entregan como copias", () => {
+  C.alimentosIniciales()[0].kcal = -1; C.perfilInicial().metaKcal = 0;
+  assert.notEqual(C.alimentosIniciales()[0].kcal, -1);
+  assert.equal(C.perfilInicial().metaKcal, 2000);
+});

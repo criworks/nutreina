@@ -1,14 +1,9 @@
 #!/usr/bin/env node
 // Prueba rápida del core sin pantalla: node cli.js <alimento> <gramos> [crudo|cocido]
-// Usa los alimentos por defecto de index.html.
-const fs = require("node:fs");
-const path = require("node:path");
+// Usa el catálogo inicial del core.
 const C = require("@nutreina/core");
 
-const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const bloque = html.match(/const DEFAULT_FOODS = (\[[\s\S]*?\n\])/)[1];
-const alimentos = Function(`return ${bloque}`)().map(([id, nombre, kcal, prot, carb, grasa, factorCocido]) =>
-  Object.assign({ id, nombre, kcal, prot, carb, grasa }, factorCocido ? { factorCocido } : {}));
+const alimentos = C.alimentosIniciales();
 
 const [busca, gramos, estado = "cocido"] = process.argv.slice(2);
 if (!busca) { console.log(alimentos.map(a => a.id).join("  ")); process.exit(0); }
