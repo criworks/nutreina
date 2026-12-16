@@ -365,6 +365,7 @@ details.meal li{margin:0 0 6px}
 </nav>
 <div class="toast" id="toast"></div>
 
+<script src="core.js"></script>
 <script>
 (function(){
 "use strict";
@@ -465,32 +466,11 @@ let toastT;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
 const foodById = id => state.foods.find(f => f.id === id);
 
-/* ===================== Cálculos ===================== */
-function goals(p){
-  const tmb = 10*p.peso + 6.25*p.estatura - 5*p.edad + (p.sexo === "F" ? -161 : 5);
-  const mant = tmb * p.actividad;
-  const base = { tmb, mant, protMin: p.peso*1.6, protMax: p.peso*2.0 };
-  if (p.modo === "pauta") return Object.assign(base, { kcal:p.metaKcal, prot:p.metaProt, carb:p.metaCarb, grasa:p.metaGrasa, pauta:true });
-  return Object.assign(base, { kcal: mant - p.deficit, prot: p.peso*p.protGkg, carb:null, grasa:null, pauta:false });
-}
-// Convierte gramos crudos a cocidos según el factor del alimento.
-function cookedGrams(food, gramos, estado){
-  if (estado === "crudo" && food && food.factorCocido) return gramos * food.factorCocido;
-  return gramos;
-}
-function nutrients(food, gramos, estado){
-  const g = cookedGrams(food, gramos, estado), k = g/100;
-  return { g, kcal: food.kcal*k, prot: food.prot*k, carb: (food.carb||0)*k, grasa: (food.grasa||0)*k };
-}
-function dayTotals(fecha){
-  const t = { kcal:0, prot:0, carb:0, grasa:0 };
-  state.log.filter(e => e.fecha === fecha).forEach(e => {
-    const f = foodById(e.foodId); if (!f) return;
-    const n = nutrients(f, e.gramos, e.estado);
-    t.kcal+=n.kcal; t.prot+=n.prot; t.carb+=n.carb; t.grasa+=n.grasa;
-  });
-  return t;
-}
+/* ===================== Cálculos (core.js) ===================== */
+const Core = window.NTCore;
+const goals = Core.metas;
+const nutrients = Core.nutrientes;
+const dayTotals = fecha => Core.totalesDia(state.log, state.foods, fecha);
 
 /* ===================== Navegación ===================== */
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
@@ -576,15 +556,10 @@ function clearFoodForm(){
 }
 $("fCancel").addEventListener("click", clearFoodForm);
 $("fSave").addEventListener("click", () => {
-  const nombre = $("fNombre").value.trim(), kcal = num($("fKcal").value), prot = num($("fProt").value);
-  if (!nombre) return toast("Falta el nombre");
-  if (kcal === null || kcal < 0) return toast("Indica las kcal por 100 g");
-  if (prot === null || prot < 0) return toast("Indica la proteína por 100 g");
-  const factor = num($("fFactor").value), porcion = num($("fPorcion").value);
-  if (factor !== null && (factor <= 0 || factor > 3)) return toast("El factor debe estar entre 0 y 3");
-  const f = { nombre, kcal, prot, carb: num($("fCarb").value) ?? 0, grasa: num($("fGrasa").value) ?? 0 };
-  if (factor) f.factorCocido = factor;
-  if (porcion) f.porcion = porcion;
+  const r = Core.validarAlimento({ nombre: $("fNombre").value, kcal: num($("fKcal").value), prot: num($("fProt").value),
+    carb: num($("fCarb").value), grasa: num($("fGrasa").value), factorCocido: num($("fFactor").value), porcion: num($("fPorcion").value) });
+  if (!r.ok) return toast(r.errores[0]);
+  const f = r.valor, nombre = f.nombre;
   const id = $("fId").value;
   if (id){ const i = state.foods.findIndex(x => x.id === id); state.foods[i] = Object.assign({ id }, f); toast("Alimento actualizado"); }
   else {
@@ -636,12 +611,12 @@ function updatePreview(){
   $("aPreview").innerHTML = `${conv}<b>${fmt(n.kcal)} kcal</b> · <b>${fmt(n.prot,1)} g proteína</b> · C ${fmt(n.carb,1)} · G ${fmt(n.grasa,1)}`;
 }
 $("aAdd").addEventListener("click", () => {
-  const f = foodById($("aFood").value), g = num($("aGrams").value);
-  if (!f) return toast("Elige un alimento");
-  if (!g || g <= 0 || g > 5000) return toast("Ingresa gramos válidos");
-  state.log.push({ id: uid(), fecha: curDate, foodId: f.id, gramos: g, estado: addState });
+  const r = Core.registrarComida({ fecha: curDate, foodId: $("aFood").value, gramos: num($("aGrams").value), estado: addState },
+    { alimentos: state.foods, id: uid() });
+  if (!r.ok) return toast(r.errores[0]);
+  state.log.push(r.valor);
   save(KEYS.log, state.log);
-  $("aGrams").value = ""; updatePreview(); renderDay(); toast("Agregado");
+  $("aGrams").value = ""; updatePreview(); renderDay(); toast(r.advertencias[0] || "Agregado");
 });
 
 function bar(label, val, goal, cls, unit, dec){
