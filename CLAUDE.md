@@ -48,7 +48,7 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   por 100 g y factor) al momento de anotarse. Los totales se derivan de esa copia,
   nunca del catálogo actual. Gramos y estado se guardan; los nutrientes se derivan.
 - Editar o borrar un alimento afecta **solo lo que se anote después**. Lo registrado no se toca.
-- Un registro pasado se corrige **de a uno** con `editarRegistro()`, que guarda en
+- Un registro pasado se corrige **de a uno** (botón Editar en Hoy) con `editarRegistro()`, que guarda en
   `corregidos` los nombres de los campos que cambió la persona.
 - Los registros anteriores a esta fase se congelan una vez al cargar (y al importar
   un respaldo) con `congelarRegistros()`, usando el catálogo de ese momento, que es
@@ -68,5 +68,4 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 ## Pendientes (esperan su turno)
 
 - Menús prehechos, definidos a partir de lo que ya se registra suelto.
-- Pantalla para editar un registro individual (el core ya lo soporta).
 - Calculadora de queso, gráfico semanal de peso, pulido.

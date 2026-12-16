@@ -66,6 +66,7 @@ button.danger{color:var(--warn)}
 ul.entries{list-style:none;margin:0;padding:0}
 ul.entries li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 ul.entries li:first-child{border-top:0}
+ul.entries li.editbox{border-top:0;padding-top:0}
 ul.entries .info{flex:1;min-width:0}
 ul.entries .name{font-weight:600;overflow-wrap:anywhere}
 .empty{color:var(--muted);text-align:center;padding:14px 0;font-size:.9rem}
@@ -714,12 +715,56 @@ function renderDay(){
       <button class="icon danger" data-rm="${esc(e.id)}" aria-label="Borrar">✕</button></li>`;
     const f = e.alimento;
     const grams = e.estado === "crudo" ? `${fmt(e.gramos)} g crudo (${fmt(n.g)} g cocido)` : `${fmt(e.gramos)} g`;
-    return `<li><div class="info"><div class="name">${esc(f.nombre)}</div>
+    const tag = (e.corregidos || []).length ? ` <span class="tag">editado</span>` : "";
+    const li = `<li><div class="info"><div class="name">${esc(f.nombre)}${tag}</div>
       <div class="muted small">${grams} · ${fmt(n.kcal)} kcal · ${fmt(n.prot,1)} g prot</div></div>
+      <button class="icon" data-ed="${esc(e.id)}">Editar</button>
       <button class="icon danger" data-rm="${esc(e.id)}" aria-label="Borrar">✕</button></li>`;
+    return e.id === editingId ? li + editForm(e) : li;
   }).join("") : `<li class="empty" style="display:block">Nada registrado este día.</li>`;
 }
+
+/* ----- Editar un registro, de a uno (Fase 2: lo registrado solo cambia a mano) ----- */
+let editingId = null;
+function editForm(e){
+  const a = e.alimento, v = (k, d) => esc(String(d ?? ""));
+  const seg = a.factorCocido ? `<div class="field"><label>Estado</label><div class="seg" id="eState">
+      <button type="button" data-v="cocido" class="${e.estado!=="crudo"?"on":""}">Cocido</button>
+      <button type="button" data-v="crudo" class="${e.estado==="crudo"?"on":""}">Crudo</button></div></div>` : "";
+  return `<li class="editbox" style="display:block">
+    <div class="grid2">
+      <div class="field"><label for="eGrams">Gramos</label><input id="eGrams" type="number" inputmode="decimal" min="0" step="1" value="${v(0,e.gramos)}"></div>
+      <div class="field"><label for="eDate">Fecha</label><input id="eDate" type="date" value="${v(0,e.fecha)}"></div>
+    </div>${seg}
+    <details class="edit"><summary class="muted small">Valores del alimento en este registro (por 100 g)</summary>
+      <div class="grid2" style="margin-top:8px">
+        <div class="field"><label for="eKcal">kcal</label><input id="eKcal" type="number" inputmode="decimal" min="0" value="${v(0,a.kcal)}"></div>
+        <div class="field"><label for="eProt">Proteína g</label><input id="eProt" type="number" inputmode="decimal" min="0" value="${v(0,a.prot)}"></div>
+        <div class="field"><label for="eCarb">Carbos g</label><input id="eCarb" type="number" inputmode="decimal" min="0" value="${v(0,a.carb)}"></div>
+        <div class="field"><label for="eGrasa">Grasa g</label><input id="eGrasa" type="number" inputmode="decimal" min="0" value="${v(0,a.grasa)}"></div>
+      </div>
+      <p class="note">Solo cambia este registro. El alimento en tu base queda igual.</p>
+    </details>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="eCancel">Cancelar</button><button class="primary" id="eSave">Guardar</button></div>
+  </li>`;
+}
 $("entries").addEventListener("click", e => {
+  const ed = e.target.closest("[data-ed]");
+  if (ed){ editingId = editingId === ed.dataset.ed ? null : ed.dataset.ed; renderDay(); if (editingId) $("eGrams").focus(); return; }
+  const st = e.target.closest("#eState button");
+  if (st){ $("eState").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === st)); return; }
+  if (e.target.closest("#eCancel")){ editingId = null; renderDay(); return; }
+  if (e.target.closest("#eSave")){
+    const i = state.log.findIndex(x => x.id === editingId); if (i < 0) return;
+    const cambios = { gramos: num($("eGrams").value), fecha: $("eDate").value,
+      kcal: num($("eKcal").value), prot: num($("eProt").value), carb: num($("eCarb").value), grasa: num($("eGrasa").value) };
+    const on = $("eState") && $("eState").querySelector(".on");
+    if (on) cambios.estado = on.dataset.v;
+    const r = Core.editarRegistro(state.log[i], cambios);
+    if (!r.ok) return toast(r.errores[0]);
+    state.log[i] = r.valor; save(KEYS.log, state.log); editingId = null; renderDay();
+    return toast(r.advertencias[0] || (r.valor.fecha !== curDate ? "Guardado y movido a otro día" : "Guardado"));
+  }
   const b = e.target.closest("[data-rm]"); if (!b) return;
   state.log = state.log.filter(x => x.id !== b.dataset.rm); save(KEYS.log, state.log); renderDay(); toast("Borrado");
 });
