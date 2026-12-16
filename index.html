@@ -150,7 +150,20 @@ details.meal li{margin:0 0 6px}
       </div>
     </div>
     <div class="preview" id="aPreview">Elige un alimento y los gramos.</div>
-    <button class="primary" id="aAdd">Agregar al día</button>
+    <div class="row">
+      <button class="ghost" id="aPlate">+ Al plato</button>
+      <button class="primary" id="aAdd">Agregar al día</button>
+    </div>
+  </div>
+
+  <div class="card" id="plateCard" hidden>
+    <h2>Plato en armado</h2>
+    <ul class="entries" id="plateList"></ul>
+    <div class="preview" id="plateSum"></div>
+    <div class="row">
+      <button class="ghost" id="plateClear">Vaciar</button>
+      <button class="primary" id="plateLog">Anotar plato</button>
+    </div>
   </div>
 
   <div class="card">
@@ -372,7 +385,7 @@ details.meal li{margin:0 0 6px}
 "use strict";
 
 /* ===================== Almacenamiento ===================== */
-const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt_weights" };
+const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt_weights", plate:"nt_plato" };
 
 const DEFAULT_PROFILE = { sexo:"M", edad:38, peso:73.7, estatura:169, actividad:1.4, deficit:350, protGkg:1.8,
   modo:"pauta", metaKcal:2000, metaProt:135, metaCarb:235, metaGrasa:65, pautaVer:1 };
@@ -434,7 +447,8 @@ const state = {
   profile: Object.assign({}, DEFAULT_PROFILE, load(KEYS.profile, {})),
   foods: load(KEYS.foods, null) || clone(DEFAULT_FOODS),
   log: load(KEYS.log, []),
-  weights: load(KEYS.weights, [])
+  weights: load(KEYS.weights, []),
+  plate: load(KEYS.plate, [])   // borrador del plato que se está armando: [{ id, foodId, gramos, estado }]
 };
 // Migración única: aplica la pauta de la nutricionista a perfiles guardados antes.
 (function migrarPauta(){
@@ -612,8 +626,65 @@ function updatePreview(){
   if (!f || !g || g <= 0){ $("aPreview").textContent = "Elige un alimento y los gramos."; return; }
   const n = nutrients(f, g, addState);
   const conv = addState === "crudo" ? `${fmt(g)} g crudo → <b>${fmt(n.g)} g cocido</b> · ` : "";
-  $("aPreview").innerHTML = `${conv}<b>${fmt(n.kcal)} kcal</b> · <b>${fmt(n.prot,1)} g proteína</b> · C ${fmt(n.carb,1)} · G ${fmt(n.grasa,1)}`;
+  const s = Core.simularPlato(dayTotals(curDate), goals(state.profile), plateItems().concat([{ alimento: f, gramos: g, estado: addState }]));
+  $("aPreview").innerHTML = `${conv}<b>${fmt(n.kcal)} kcal</b> · <b>${fmt(n.prot,1)} g proteína</b> · C ${fmt(n.carb,1)} · G ${fmt(n.grasa,1)}` +
+    `<div class="muted small" style="margin-top:4px">${state.plate.length ? "Con el plato, te q" : "Te q"}uedarían: ${quedaria(s.restante)}</div>`;
 }
+
+/* ----- Armar el plato: se ve antes de comer, se anota todo junto ----- */
+function plateItems(){
+  return state.plate.map(it => ({ it, alimento: foodById(it.foodId), gramos: it.gramos, estado: it.estado })).filter(x => x.alimento);
+}
+// Informa, no impide: dice cuánto falta o cuánto se pasaría, nunca bloquea.
+function quedaria(r){
+  const g = goals(state.profile);
+  const parte = (v, u) => v >= 0 ? `<b>${fmt(v)}</b> ${u}` : `<b style="color:var(--warn)">${fmt(-v)} ${u} de más</b>`;
+  const out = [parte(r.kcal,"kcal"), parte(r.prot,"g prot")];
+  if (g.pauta) out.push(parte(r.carb,"g carbos"), parte(r.grasa,"g grasa"));
+  return out.join(" · ");
+}
+function renderPlate(){
+  const items = plateItems();
+  $("plateCard").hidden = !state.plate.length;
+  if (!state.plate.length) return;
+  $("plateList").innerHTML = state.plate.map(it => {
+    const f = foodById(it.foodId);
+    if (!f) return `<li><div class="info"><div class="name">${esc(it.foodId)}</div><div class="muted small">alimento borrado</div></div>
+      <button class="icon danger" data-prm="${esc(it.id)}" aria-label="Quitar">✕</button></li>`;
+    const n = nutrients(f, it.gramos, it.estado);
+    const grams = it.estado === "crudo" ? `${fmt(it.gramos)} g crudo (${fmt(n.g)} g cocido)` : `${fmt(it.gramos)} g`;
+    return `<li><div class="info"><div class="name">${esc(f.nombre)}</div>
+      <div class="muted small">${grams} · ${fmt(n.kcal)} kcal · ${fmt(n.prot,1)} g prot</div></div>
+      <button class="icon danger" data-prm="${esc(it.id)}" aria-label="Quitar">✕</button></li>`;
+  }).join("");
+  const s = Core.simularPlato(dayTotals(curDate), goals(state.profile), items);
+  $("plateSum").innerHTML = `Plato: <b>${fmt(s.plato.kcal)} kcal</b> · <b>${fmt(s.plato.prot,1)} g proteína</b> · C ${fmt(s.plato.carb,1)} · G ${fmt(s.plato.grasa,1)}` +
+    `<div class="muted small" style="margin-top:4px">Después de comerlo te quedan: ${quedaria(s.restante)}</div>`;
+}
+function savePlate(){ save(KEYS.plate, state.plate); renderPlate(); updatePreview(); }
+$("aPlate").addEventListener("click", () => {
+  // Se valida con la misma función que registra, para no armar algo que después no se pueda anotar.
+  const r = Core.registrarComida({ fecha: curDate, foodId: $("aFood").value, gramos: num($("aGrams").value), estado: addState },
+    { alimentos: state.foods, id: uid() });
+  if (!r.ok) return toast(r.errores[0]);
+  state.plate.push({ id: r.valor.id, foodId: r.valor.foodId, gramos: r.valor.gramos, estado: r.valor.estado });
+  $("aGrams").value = ""; savePlate(); toast(r.advertencias[0] || "Al plato");
+});
+$("plateList").addEventListener("click", e => {
+  const b = e.target.closest("[data-prm]"); if (!b) return;
+  state.plate = state.plate.filter(x => x.id !== b.dataset.prm); savePlate();
+});
+$("plateClear").addEventListener("click", () => { state.plate = []; savePlate(); });
+$("plateLog").addEventListener("click", () => {
+  const rs = state.plate.map(it => Core.registrarComida({ fecha: curDate, foodId: it.foodId, gramos: it.gramos, estado: it.estado },
+    { alimentos: state.foods, id: uid() }));
+  const malos = rs.filter(r => !r.ok).length;
+  rs.filter(r => r.ok).forEach(r => state.log.push(r.valor));
+  save(KEYS.log, state.log);
+  state.plate = state.plate.filter((_, i) => !rs[i].ok);
+  savePlate(); renderDay();
+  toast(malos ? `Anotado; ${malos} sin alimento quedó en el plato` : "Plato anotado");
+});
 $("aAdd").addEventListener("click", () => {
   const r = Core.registrarComida({ fecha: curDate, foodId: $("aFood").value, gramos: num($("aGrams").value), estado: addState },
     { alimentos: state.foods, id: uid() });
@@ -631,6 +702,7 @@ function bar(label, val, goal, cls, unit, dec){
     <div class="muted small" style="margin-bottom:10px">${left >= 0 ? `Faltan <b style="color:var(--ink)">${fmt(left,dec)} ${unit}</b>` : `Te pasaste por <b style="color:var(--warn)">${fmt(-left,dec)} ${unit}</b>`}</div>`;
 }
 function renderDay(){
+  renderPlate(); updatePreview();
   const g = goals(state.profile), t = dayTotals(curDate);
   $("summary").innerHTML = bar("Calorías", t.kcal, g.kcal, "", "kcal", 0) + bar("Proteína", t.prot, g.prot, "prot", "g", 0) +
     (g.pauta ? bar("Carbohidratos", t.carb, g.carb, "carb", "g", 0) + bar("Grasa", t.grasa, g.grasa, "fat", "g", 0) : "") +
@@ -721,7 +793,7 @@ $("resetFoods").addEventListener("click", () => {
 $("resetAll").addEventListener("click", () => {
   if (!confirm("¿Borrar TODO (perfil, alimentos, registro y peso)? Exporta un respaldo antes si lo necesitas.")) return;
   Object.values(KEYS).forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
-  state.profile = clone(DEFAULT_PROFILE); state.foods = clone(DEFAULT_FOODS); state.log = []; state.weights = [];
+  state.profile = clone(DEFAULT_PROFILE); state.foods = clone(DEFAULT_FOODS); state.log = []; state.weights = []; state.plate = [];
   persist(); renderAll(); toast("Datos borrados");
 });
 function renderStorageInfo(){
