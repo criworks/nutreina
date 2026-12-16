@@ -75,4 +75,4 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 
 ## Pendientes (esperan su turno)
 
-- Calculadora de queso, gráfico semanal de peso, pulido.
+- Gráfico semanal de peso, pulido. (La calculadora de queso se descartó: es de una app de recetas.)
