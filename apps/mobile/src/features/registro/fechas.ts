@@ -1,0 +1,13 @@
+// Fechas para mostrar, en castellano y sin depender de Intl.
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+export function fechaLarga(iso: string) {
+  const [a = 0, m = 1, d = 1] = iso.split("-").map(Number);
+  const dia = new Date(a, m - 1, d).getDay();
+  return `${DIAS[dia] ?? ""} ${d} de ${MESES[m - 1] ?? ""}`;
+}
+
+export function fechaCorta(iso: string) {
+  const [, m = 1, d = 1] = iso.split("-").map(Number);
+  return `${d} ${(MESES[m - 1] ?? "").slice(0, 3)}`;
+}

@@ -4,7 +4,7 @@
 // Sin reintentos: si guardar falla, se vuelve a lo que había y se informa.
 import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
-import type { EntradaComida, Registro, Resultado } from "@nutreina/core";
+import type { CambiosRegistro, EntradaComida, Registro, Resultado } from "@nutreina/core";
 import { cargar, guardar, type DatosTelefono, type ItemPlatoGuardado } from "./almacen";
 import { nuevoId } from "./entorno";
 
@@ -54,6 +54,23 @@ export async function anotarComida(entrada: EntradaComida): Promise<Resultado<Re
   const r = Core.registrarComida(entrada, { alimentos: estado.datos.foods, id: nuevoId() });
   if (!r.ok || !r.valor) return r;
   const ok = await escribir({ log: [...estado.datos.log, r.valor] });
+  return ok ? r : falla("No se pudo guardar en el teléfono");
+}
+
+/** Corrige un registro ya anotado, de a uno (Fase 2): Core.editarRegistro guarda en
+ * "corregidos" qué campos cambió la persona. El alimento del catálogo no se toca. */
+export async function editarRegistro(id: string, cambios: CambiosRegistro): Promise<Resultado<Registro>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const log = estado.datos.log;
+  const i = log.findIndex(r => r.id === id);
+  const actual = log[i];
+  if (!actual) return falla("Ese registro ya no existe");
+  if (!actual.alimento) return falla("Este registro no tiene valores guardados para corregir");
+  const r = Core.editarRegistro(actual, cambios);
+  if (!r.ok || !r.valor) return r;
+  const nuevo = log.slice();
+  nuevo[i] = r.valor;
+  const ok = await escribir({ log: nuevo });
   return ok ? r : falla("No se pudo guardar en el teléfono");
 }
 
