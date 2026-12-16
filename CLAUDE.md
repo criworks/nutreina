@@ -42,6 +42,14 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   camino de un toque.
 - Lo que queda o lo que sobra se informa en color, nunca bloquea.
 
+## Menús
+
+- Un menú es **un plato guardado para repetirlo** (no un día completo). Se guarda
+  desde el plato en armado y se carga de vuelta al plato, donde se ajusta antes de anotar.
+- Guarda alimento, gramos y estado, **no nutrientes**: al cargarlo se calcula con los
+  valores actuales del alimento, como cualquier comida de hoy. Clave `nt_menus`,
+  incluida en el respaldo.
+
 ## Fase 2 — Hechos que se guardan
 
 - Un registro guarda una **copia congelada del alimento** (`alimento`: nombre, valores
@@ -67,5 +75,4 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 
 ## Pendientes (esperan su turno)
 
-- Menús prehechos, definidos a partir de lo que ya se registra suelto.
 - Calculadora de queso, gráfico semanal de peso, pulido.
