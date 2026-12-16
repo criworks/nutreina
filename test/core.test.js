@@ -152,3 +152,11 @@ test("editar un registro rechaza valores inválidos y avisa crudo sin factor", (
   const e = C.editarRegistro(r, { estado: "crudo" });
   assert.equal(e.ok, true); assert.equal(e.valor.estado, "cocido"); assert.equal(e.advertencias.length, 1);
 });
+
+test("el build de un solo archivo incluye el core y no lo pide por separado", () => {
+  const { execFileSync } = require("node:child_process");
+  const out = execFileSync(process.execPath, [path.join(__dirname, "..", "build.js")]).toString().trim();
+  const html = fs.readFileSync(out, "utf8");
+  assert.ok(!html.includes('src="core.js"'));
+  assert.ok(html.includes("function registrarComida("));
+});
