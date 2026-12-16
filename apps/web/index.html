@@ -794,7 +794,7 @@ $("wList").addEventListener("click", e => {
 
 /* ===================== Exportar / importar ===================== */
 $("exportBtn").addEventListener("click", async () => {
-  const data = { version:2, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights, menus: state.menus };
+  const data = Core.armarRespaldo({ profile: state.profile, foods: state.foods, log: state.log, weights: state.weights, menus: state.menus }, new Date().toISOString());
   const json = JSON.stringify(data, null, 2), filename = `nutricion-${todayISO()}.json`;
   // Dentro del visor de claude.ai se usa su API de descargas; abierto como archivo, un enlace normal.
   if (window.claude && typeof window.claude.use === "function"){
@@ -815,13 +815,14 @@ $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
-    const d = JSON.parse(await file.text());
-    if (!d || typeof d !== "object" || !Array.isArray(d.foods) || !Array.isArray(d.log)) throw new Error("formato");
+    // El core lee el respaldo igual que la app móvil (Core.leerRespaldo).
+    const r = Core.leerRespaldo(await file.text());
+    if (!r.ok) return toast(r.errores[0]);
     if (!confirm("Esto reemplazará todos los datos actuales por los del archivo. ¿Continuar?")) return;
-    state.profile = Object.assign({}, DEFAULT_PROFILE, d.profile || {});
-    state.foods = d.foods; state.log = Core.congelarRegistros(d.log, d.foods).registros; state.weights = Array.isArray(d.weights) ? d.weights : [];
-    if (Array.isArray(d.menus)) state.menus = d.menus;
-    persist(); renderAll(); toast("Datos importados");
+    const d = r.valor;
+    state.profile = d.profile; state.foods = d.foods; state.log = d.log; state.weights = d.weights;
+    if (d.menus) state.menus = d.menus;
+    persist(); renderAll(); toast(r.advertencias[0] || "Datos importados");
   } catch(err){ toast("Archivo no válido"); }
   finally { e.target.value = ""; }
 });

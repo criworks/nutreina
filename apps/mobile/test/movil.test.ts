@@ -23,13 +23,21 @@ test("hoy es la fecha local, no la UTC", () => {
   assert.equal(hoyISO(d), "2026-12-15");
 });
 
-test("solo useDia escribe el registro, y lo hace por Core.registrarComida", () => {
+test("solo el store escribe en el teléfono, y las comidas entran por Core.registrarComida", () => {
   const src = path.join(import.meta.dirname, "..", "src");
   const archivos = fs.readdirSync(src, { recursive: true, encoding: "utf8" }).filter(f => /\.tsx?$/.test(f));
-  const escriben = archivos.filter(f => /guardarLog\(/.test(fs.readFileSync(path.join(src, f), "utf8")));
-  assert.deepEqual(escriben.map(f => path.basename(f)).sort(), ["almacen.ts", "useDia.ts"]);
-  const useDia = fs.readFileSync(path.join(src, "features", "registro", "useDia.ts"), "utf8");
-  assert.match(useDia, /Core\.registrarComida\(/);
+  const escriben = archivos.filter(f => /guardar\(|AsyncStorage\.(setItem|multiSet|removeItem|clear)/.test(fs.readFileSync(path.join(src, f), "utf8")));
+  assert.deepEqual(escriben.map(f => path.basename(f)).sort(), ["almacen.ts", "store.ts"]);
+  const store = fs.readFileSync(path.join(src, "datos", "store.ts"), "utf8");
+  assert.match(store, /Core\.registrarComida\(/);
+  assert.match(store, /Core\.armarRespaldo\(/);
+});
+
+test("el respaldo se lee con el core, no con un parser propio", () => {
+  const src = path.join(import.meta.dirname, "..", "src");
+  const archivos = fs.readdirSync(src, { recursive: true, encoding: "utf8" }).filter(f => /\.tsx?$/.test(f));
+  const parsean = archivos.filter(f => /JSON\.parse\(/.test(fs.readFileSync(path.join(src, f), "utf8")));
+  assert.deepEqual(parsean.map(f => path.basename(f)), ["almacen.ts"]);
 });
 
 test("la app usa los tokens: ningún color suelto en src/", () => {

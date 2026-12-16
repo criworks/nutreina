@@ -1,47 +1,39 @@
 // Almacenamiento en el teléfono. Mismas claves y misma forma que la web (localStorage
-// nt_*), para que el respaldo JSON de la web se pueda importar tal cual.
+// nt_*), para que el respaldo JSON pase de una a otra tal cual.
 // Lo que se guarda son hechos (Fase 2): cada registro lleva su copia congelada del
-// alimento; los totales se derivan con el core.
+// alimento; los totales se derivan con el core. Solo store.ts llama a guardar().
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Core from "@nutreina/core";
-import type { Alimento, Perfil, Registro } from "@nutreina/core";
+import type { DatosApp } from "@nutreina/core";
 
 export const CLAVES = {
-  perfil: "nt_profile",
-  alimentos: "nt_foods",
+  profile: "nt_profile",
+  foods: "nt_foods",
   log: "nt_log",
-  pesos: "nt_weights",
-  plato: "nt_plato",
+  weights: "nt_weights",
   menus: "nt_menus"
-} as const;
+} as const satisfies Record<keyof DatosApp, string>;
 
-export interface Datos {
-  perfil: Perfil;
-  alimentos: Alimento[];
-  log: Registro[];
-}
-
-async function leer<T>(clave: string): Promise<T | null> {
-  const crudo = await AsyncStorage.getItem(clave);
+function leer<T>(crudo: string | null | undefined): T | null {
   if (crudo == null) return null;
   try { return JSON.parse(crudo) as T; } catch { return null; }
 }
 
-export async function cargar(): Promise<Datos> {
-  const [perfil, alimentos, log] = await Promise.all([
-    leer<Partial<Perfil>>(CLAVES.perfil),
-    leer<Alimento[]>(CLAVES.alimentos),
-    leer<Registro[]>(CLAVES.log)
-  ]);
-  const cat = alimentos ?? Core.alimentosIniciales();
+export async function cargar(): Promise<DatosApp> {
+  const pares = await AsyncStorage.multiGet(Object.values(CLAVES));
+  const v = new Map(pares);
+  const foods = leer<DatosApp["foods"]>(v.get(CLAVES.foods)) ?? Core.alimentosIniciales();
   return {
-    perfil: { ...Core.perfilInicial(), ...(perfil ?? {}) },
-    alimentos: cat,
+    profile: { ...Core.perfilInicial(), ...(leer<Partial<DatosApp["profile"]>>(v.get(CLAVES.profile)) ?? {}) },
+    foods,
     // Igual que la web: lo anterior a la Fase 2 se congela una vez con el catálogo actual.
-    log: Core.congelarRegistros(log ?? [], cat).registros
+    log: Core.congelarRegistros(leer<DatosApp["log"]>(v.get(CLAVES.log)) ?? [], foods).registros,
+    weights: leer<DatosApp["weights"]>(v.get(CLAVES.weights)) ?? [],
+    menus: leer<DatosApp["menus"]>(v.get(CLAVES.menus)) ?? []
   };
 }
 
-export async function guardarLog(log: Registro[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVES.log, JSON.stringify(log));
+export async function guardar(parcial: Partial<DatosApp>): Promise<void> {
+  const pares = (Object.keys(parcial) as (keyof DatosApp)[]).map(k => [CLAVES[k], JSON.stringify(parcial[k])] as [string, string]);
+  await AsyncStorage.multiSet(pares);
 }

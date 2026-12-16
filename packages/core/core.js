@@ -242,5 +242,34 @@
     return resultado(errores, [], a);
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, GRAMOS_MAX };
+  /* ---------- Respaldo ---------- */
+
+  // El respaldo JSON es la forma de mover los datos entre copias (web, artifact,
+  // app móvil). Mismo formato en todas: lo arma y lo lee el core.
+  function armarRespaldo(estado, exportado) {
+    return { version: 2, exportado, profile: estado.profile, foods: estado.foods, log: estado.log,
+      weights: estado.weights, menus: estado.menus };
+  }
+
+  // Lee un respaldo (texto JSON u objeto ya parseado). Exige alimentos y registro;
+  // el perfil se completa con el inicial, el peso falta = vacío, y los menús solo
+  // reemplazan si vienen (menus: null = dejar los que había). Los registros
+  // anteriores a la Fase 2 se congelan con los alimentos del mismo respaldo.
+  function leerRespaldo(entrada) {
+    let d = entrada;
+    if (typeof entrada === "string") { try { d = JSON.parse(entrada); } catch (e) { d = null; } }
+    if (!d || typeof d !== "object" || !Array.isArray(d.foods) || !Array.isArray(d.log))
+      return resultado(["Archivo no válido"], [], null);
+    const c = congelarRegistros(d.log, d.foods);
+    const advertencias = c.huerfanos ? [`${c.huerfanos} registro(s) sin alimento conocido no suman en los totales`] : [];
+    return resultado([], advertencias, {
+      profile: Object.assign(perfilInicial(), d.profile || {}),
+      foods: d.foods,
+      log: c.registros,
+      weights: Array.isArray(d.weights) ? d.weights : [],
+      menus: Array.isArray(d.menus) ? d.menus : null
+    });
+  }
+
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, GRAMOS_MAX };
 });
