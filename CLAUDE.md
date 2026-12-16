@@ -34,15 +34,20 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   advertencia es válido (ej. "crudo" en un alimento sin factor se anota como cocido).
 - Una prueba falla si `core.js` usa `document`, `window`, `localStorage`, el reloj o `crypto`.
 
-## Fase 2 — Hechos que se guardan (decidido, falta implementar)
+## Fase 2 — Hechos que se guardan
 
-- Un registro guarda **los nutrientes congelados** del momento en que se anotó.
-- Editar un alimento afecta **solo los registros que vienen**. Lo registrado no se toca.
-- Un registro pasado se puede editar **de a uno**, a mano.
-- Borrar un alimento no borra sus registros.
+- Un registro guarda una **copia congelada del alimento** (`alimento`: nombre, valores
+  por 100 g y factor) al momento de anotarse. Los totales se derivan de esa copia,
+  nunca del catálogo actual. Gramos y estado se guardan; los nutrientes se derivan.
+- Editar o borrar un alimento afecta **solo lo que se anote después**. Lo registrado no se toca.
+- Un registro pasado se corrige **de a uno** con `editarRegistro()`, que guarda en
+  `corregidos` los nombres de los campos que cambió la persona.
+- Los registros anteriores a esta fase se congelan una vez al cargar (y al importar
+  un respaldo) con `congelarRegistros()`, usando el catálogo de ese momento, que es
+  lo que la app mostraba. La prueba de replay compara contra la cuenta vieja.
 
 ## Pendientes (esperan su turno)
 
 - Menús prehechos, definidos a partir de lo que ya se registra suelto.
-- Editar un registro individual.
+- Pantalla para editar un registro individual (el core ya lo soporta).
 - Calculadora de queso, gráfico semanal de peso, pulido.

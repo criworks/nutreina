@@ -7,7 +7,8 @@
  * - Las funciones que validan devuelven { ok, errores, advertencias, valor } en vez
  *   de mostrar mensajes. "Aceptar con advertencia" es un resultado legítimo: la app
  *   informa, no impide.
- * - Todo registro de comida pasa por registrarComida(). Armar el plato
+ * - Todo registro de comida pasa por registrarComida(), que congela una copia
+ *   del alimento (Fase 2). Armar el plato
  *   (simularPlato) usa la misma cuenta que registrar, para que lo que se ve antes
  *   de comer sea exactamente lo que queda anotado.
  */
@@ -53,12 +54,41 @@
   const vacio = () => ({ kcal: 0, prot: 0, carb: 0, grasa: 0 });
   function sumar(t, n) { t.kcal += n.kcal; t.prot += n.prot; t.carb += n.carb; t.grasa += n.grasa; return t; }
 
-  function totalesDia(registros, alimentos, fecha) {
-    const porId = new Map(alimentos.map(a => [a.id, a]));
+  // Un registro lleva congelados los valores del alimento al momento de anotarlo
+  // (Fase 2). Editar el alimento después no mueve el histórico: los totales se
+  // derivan de esta copia, nunca del catálogo actual.
+  function fotoAlimento(a) {
+    const f = { nombre: a.nombre, kcal: a.kcal, prot: a.prot, carb: a.carb || 0, grasa: a.grasa || 0 };
+    if (a.factorCocido) f.factorCocido = a.factorCocido;
+    return f;
+  }
+
+  function nutrientesRegistro(r) {
+    return r.alimento ? nutrientes(r.alimento, r.gramos, r.estado) : null;
+  }
+
+  function totalesDia(registros, fecha) {
     return registros.filter(r => r.fecha === fecha).reduce((t, r) => {
-      const a = porId.get(r.foodId);
-      return a ? sumar(t, nutrientes(a, r.gramos, r.estado)) : t;
+      const n = nutrientesRegistro(r);
+      return n ? sumar(t, n) : t;
     }, vacio());
+  }
+
+  // Convierte una vez los registros anteriores a la Fase 2 (sin copia del
+  // alimento) usando los valores actuales del catálogo, que es exactamente lo que
+  // la app mostraba hasta ahora. Idempotente. Un registro cuyo alimento ya no
+  // existe queda como estaba y se cuenta en huerfanos.
+  function congelarRegistros(registros, alimentos) {
+    const porId = new Map(alimentos.map(a => [a.id, a]));
+    let migrados = 0, huerfanos = 0;
+    const out = registros.map(r => {
+      if (r.alimento) return r;
+      const a = porId.get(r.foodId);
+      if (!a) { huerfanos++; return r; }
+      migrados++;
+      return Object.assign({}, r, { alimento: fotoAlimento(a) });
+    });
+    return { registros: out, migrados, huerfanos };
   }
 
   /* ---------- Armar el plato ---------- */
@@ -90,7 +120,40 @@
       estado = "cocido";
       advertencias.push("Este alimento no tiene factor crudo→cocido; se anotó como cocido");
     }
-    return resultado(errores, advertencias, { id: ctx.id, fecha: entrada.fecha, foodId: entrada.foodId, gramos, estado });
+    return resultado(errores, advertencias, alimento &&
+      { id: ctx.id, fecha: entrada.fecha, foodId: entrada.foodId, gramos, estado, alimento: fotoAlimento(alimento) });
+  }
+
+  // Corrige un registro ya anotado, de a uno. cambios puede traer gramos, estado,
+  // fecha y valores por 100 g (kcal, prot, carb, grasa). Los nombres de los campos
+  // corregidos se acumulan en "corregidos", para distinguir lo que puso la
+  // persona de lo que vino del catálogo.
+  function editarRegistro(registro, cambios) {
+    const errores = [], advertencias = [];
+    const r = Object.assign({}, registro, { alimento: Object.assign({}, registro.alimento) });
+    const corregidos = new Set(registro.corregidos || []);
+    if ("gramos" in cambios) {
+      const g = Number(cambios.gramos);
+      if (!isFinite(g) || g <= 0 || g > GRAMOS_MAX) errores.push("Ingresa gramos válidos");
+      else if (g !== r.gramos) { r.gramos = g; corregidos.add("gramos"); }
+    }
+    if ("fecha" in cambios) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cambios.fecha || "")) errores.push("Fecha no válida");
+      else if (cambios.fecha !== r.fecha) { r.fecha = cambios.fecha; corregidos.add("fecha"); }
+    }
+    if ("estado" in cambios) {
+      let e = cambios.estado === "crudo" ? "crudo" : "cocido";
+      if (e === "crudo" && !r.alimento.factorCocido) { e = "cocido"; advertencias.push("Este alimento no tiene factor crudo→cocido; se dejó como cocido"); }
+      if (e !== r.estado) { r.estado = e; corregidos.add("estado"); }
+    }
+    for (const k of ["kcal", "prot", "carb", "grasa"]) {
+      if (!(k in cambios)) continue;
+      const v = Number(cambios[k]);
+      if (cambios[k] == null || !isFinite(v) || v < 0) errores.push(`Valor no válido: ${k}`);
+      else if (v !== r.alimento[k]) { r.alimento[k] = v; corregidos.add(k); }
+    }
+    r.corregidos = [...corregidos];
+    return resultado(errores, advertencias, r);
   }
 
   // Valida los campos del formulario de alimento. No asigna id.
@@ -108,5 +171,5 @@
     return resultado(errores, [], a);
   }
 
-  return { metas, gramosCocidos, nutrientes, totalesDia, simularPlato, registrarComida, validarAlimento, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, simularPlato, registrarComida, validarAlimento, GRAMOS_MAX };
 });

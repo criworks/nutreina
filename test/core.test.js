@@ -33,14 +33,11 @@ test("sin factor, crudo se calcula como cocido", () => {
   cerca(C.nutrientes(arroz, 100, "crudo").kcal, 123);
 });
 
-test("totales del día suman solo esa fecha e ignoran alimentos que ya no existen", () => {
-  const log = [
-    { fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" },
-    { fecha: "2026-12-15", foodId: "arrozintegral", gramos: 100, estado: "cocido" },
-    { fecha: "2026-12-15", foodId: "borrado", gramos: 100, estado: "cocido" },
-    { fecha: "2026-12-14", foodId: "pollo", gramos: 500, estado: "cocido" }
-  ];
-  const t = C.totalesDia(log, alimentos, "2026-12-15");
+test("totales del día suman solo esa fecha, desde la copia congelada", () => {
+  const reg = (fecha, foodId, gramos, estado) => C.registrarComida({ fecha, foodId, gramos, estado }, { alimentos, id: "x" }).valor;
+  const log = [reg("2026-12-15", "pollo", 120, "crudo"), reg("2026-12-15", "arrozintegral", 100, "cocido"),
+    { fecha: "2026-12-15", foodId: "huerfano", gramos: 100, estado: "cocido" }, reg("2026-12-14", "pollo", 500, "cocido")];
+  const t = C.totalesDia(log, "2026-12-15");
   cerca(t.kcal, 148.5 + 123); cerca(t.prot, 27.9 + 2.7);
 });
 
@@ -56,13 +53,14 @@ test("armar el plato: lo que aporta y cuánto queda del día", () => {
 test("armar el plato y registrarlo dan la misma cuenta", () => {
   const r = C.registrarComida({ fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" }, { alimentos, id: "x" });
   const s = C.simularPlato({ kcal: 0, prot: 0, carb: 0, grasa: 0 }, C.metas(perfilPauta), [{ alimento: pollo, gramos: 120, estado: "crudo" }]);
-  cerca(C.totalesDia([r.valor], alimentos, "2026-12-15").kcal, s.plato.kcal);
+  cerca(C.totalesDia([r.valor], "2026-12-15").kcal, s.plato.kcal);
 });
 
 test("registrar una comida válida", () => {
   const r = C.registrarComida({ fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" }, { alimentos, id: "abc" });
   assert.equal(r.ok, true);
-  assert.deepEqual(r.valor, { id: "abc", fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" });
+  assert.deepEqual(r.valor, { id: "abc", fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo",
+    alimento: { nombre: "Pechuga de pollo cocida", kcal: 165, prot: 31, carb: 0, grasa: 3.6, factorCocido: 0.75 } });
 });
 
 test("registrar rechaza gramos, alimento o fecha inválidos", () => {
@@ -91,4 +89,66 @@ test("el core no toca el entorno (DOM, almacenamiento, reloj)", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "core.js"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   for (const prohibido of ["document", "localStorage", "window", "new Date", "Date.now", "process.env", "crypto"])
     assert.ok(!src.includes(prohibido), `core.js usa ${prohibido}`);
+});
+
+/* ---------- Fase 2: registros congelados ---------- */
+
+// La cuenta que hacía la app antes de la Fase 2: siempre con el catálogo actual.
+function totalesViejos(log, cat, fecha) {
+  const t = { kcal: 0, prot: 0, carb: 0, grasa: 0 };
+  log.filter(r => r.fecha === fecha).forEach(r => {
+    const a = cat.find(x => x.id === r.foodId); if (!a) return;
+    const n = C.nutrientes(a, r.gramos, r.estado); t.kcal += n.kcal; t.prot += n.prot; t.carb += n.carb; t.grasa += n.grasa;
+  });
+  return t;
+}
+const logViejo = [
+  { id: "1", fecha: "2026-12-10", foodId: "pollo", gramos: 150, estado: "crudo" },
+  { id: "2", fecha: "2026-12-10", foodId: "arrozintegral", gramos: 120, estado: "cocido" },
+  { id: "3", fecha: "2026-12-11", foodId: "pollo", gramos: 100, estado: "cocido" },
+  { id: "4", fecha: "2026-12-11", foodId: "huerfano", gramos: 80, estado: "cocido" }
+];
+
+test("replay: congelar no mueve ningún total respecto de lo que la app mostraba", () => {
+  const { registros, migrados, huerfanos } = C.congelarRegistros(logViejo, alimentos);
+  assert.equal(migrados, 3); assert.equal(huerfanos, 1);
+  for (const fecha of ["2026-12-10", "2026-12-11"]) {
+    const a = totalesViejos(logViejo, alimentos, fecha), b = C.totalesDia(registros, fecha);
+    for (const k of ["kcal", "prot", "carb", "grasa"]) cerca(b[k], a[k]);
+  }
+});
+
+test("congelar es idempotente y no modifica la entrada", () => {
+  const copia = JSON.parse(JSON.stringify(logViejo));
+  const una = C.congelarRegistros(logViejo, alimentos).registros;
+  const dos = C.congelarRegistros(una, alimentos);
+  assert.deepEqual(dos.registros, una); assert.equal(dos.migrados, 0);
+  assert.deepEqual(logViejo, copia);
+});
+
+test("editar un alimento después no cambia lo ya registrado", () => {
+  const r = C.registrarComida({ fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" }, { alimentos, id: "x" }).valor;
+  const catNuevo = [Object.assign({}, pollo, { kcal: 999, prot: 1 }), arroz];
+  const log = C.congelarRegistros([r], catNuevo).registros;
+  cerca(C.totalesDia(log, "2026-12-15").kcal, 148.5);
+  const r2 = C.registrarComida({ fecha: "2026-12-16", foodId: "pollo", gramos: 100, estado: "cocido" }, { alimentos: catNuevo, id: "y" }).valor;
+  cerca(C.totalesDia([r2], "2026-12-16").kcal, 999);
+});
+
+test("editar un registro de a uno guarda qué campos corrigió la persona", () => {
+  const r = C.registrarComida({ fecha: "2026-12-15", foodId: "pollo", gramos: 120, estado: "crudo" }, { alimentos, id: "x" }).valor;
+  const e = C.editarRegistro(r, { gramos: 160, kcal: 165, prot: 30 });
+  assert.equal(e.ok, true);
+  assert.deepEqual(e.valor.corregidos, ["gramos", "prot"]);
+  cerca(C.nutrientesRegistro(e.valor).prot, 160 * 0.75 * 0.30);
+  assert.equal(r.gramos, 120); assert.equal(r.alimento.prot, 31);
+  const e2 = C.editarRegistro(e.valor, { fecha: "2026-12-14" });
+  assert.deepEqual(e2.valor.corregidos, ["gramos", "prot", "fecha"]);
+});
+
+test("editar un registro rechaza valores inválidos y avisa crudo sin factor", () => {
+  const r = C.registrarComida({ fecha: "2026-12-15", foodId: "arrozintegral", gramos: 100, estado: "cocido" }, { alimentos, id: "x" }).valor;
+  assert.deepEqual(C.editarRegistro(r, { gramos: -1, kcal: "x" }).errores, ["Ingresa gramos válidos", "Valor no válido: kcal"]);
+  const e = C.editarRegistro(r, { estado: "crudo" });
+  assert.equal(e.ok, true); assert.equal(e.valor.estado, "cocido"); assert.equal(e.advertencias.length, 1);
 });

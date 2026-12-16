@@ -447,6 +447,10 @@ const state = {
     state.profile.weightsSeeded = true;
   }
 })();
+// Fase 2: los registros antiguos se congelan una vez con los valores actuales
+// del alimento (lo mismo que la app mostraba). Desde aquí, editar un alimento
+// solo afecta lo que se anote después.
+state.log = window.NTCore.congelarRegistros(state.log, state.foods).registros;
 function persist(){
   save(KEYS.profile, state.profile); save(KEYS.foods, state.foods);
   save(KEYS.log, state.log); save(KEYS.weights, state.weights);
@@ -470,7 +474,7 @@ const foodById = id => state.foods.find(f => f.id === id);
 const Core = window.NTCore;
 const goals = Core.metas;
 const nutrients = Core.nutrientes;
-const dayTotals = fecha => Core.totalesDia(state.log, state.foods, fecha);
+const dayTotals = fecha => Core.totalesDia(state.log, fecha);
 
 /* ===================== Navegación ===================== */
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
@@ -544,9 +548,8 @@ $("foodList").addEventListener("click", e => {
   }
   if (del){
     const f = foodById(del.dataset.del), used = state.log.filter(x => x.foodId === f.id).length;
-    if (!confirm(`¿Borrar "${f.nombre}"?` + (used?`\nSe usa en ${used} registro(s), que también se borrarán.`:""))) return;
+    if (!confirm(`¿Borrar "${f.nombre}"?` + (used?`\nSus ${used} registro(s) se mantienen con los valores que tenían.`:""))) return;
     state.foods = state.foods.filter(x => x.id !== f.id);
-    state.log = state.log.filter(x => x.foodId !== f.id);
     persist(); renderFoods(); renderDay(); toast("Alimento borrado");
   }
 });
@@ -633,8 +636,10 @@ function renderDay(){
     `<div class="macros"><div><b>${fmt(t.kcal)}</b><span>kcal</span></div><div><b>${fmt(t.prot,1)}</b><span>prot g</span></div><div><b>${fmt(t.carb,1)}</b><span>carb g</span></div><div><b>${fmt(t.grasa,1)}</b><span>grasa g</span></div></div>`;
   const items = state.log.filter(e => e.fecha === curDate);
   $("entries").innerHTML = items.length ? items.map(e => {
-    const f = foodById(e.foodId); if (!f) return "";
-    const n = nutrients(f, e.gramos, e.estado);
+    const n = Core.nutrientesRegistro(e);
+    if (!n) return `<li><div class="info"><div class="name">${esc(e.foodId)}</div><div class="muted small">${fmt(e.gramos)} g · alimento borrado antes de guardar sus valores</div></div>
+      <button class="icon danger" data-rm="${esc(e.id)}" aria-label="Borrar">✕</button></li>`;
+    const f = e.alimento;
     const grams = e.estado === "crudo" ? `${fmt(e.gramos)} g crudo (${fmt(n.g)} g cocido)` : `${fmt(e.gramos)} g`;
     return `<li><div class="info"><div class="name">${esc(f.nombre)}</div>
       <div class="muted small">${grams} · ${fmt(n.kcal)} kcal · ${fmt(n.prot,1)} g prot</div></div>
@@ -677,7 +682,7 @@ $("wList").addEventListener("click", e => {
 
 /* ===================== Exportar / importar ===================== */
 $("exportBtn").addEventListener("click", async () => {
-  const data = { version:1, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights };
+  const data = { version:2, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights };
   const json = JSON.stringify(data, null, 2), filename = `nutricion-${todayISO()}.json`;
   // Dentro del visor de claude.ai se usa su API de descargas; abierto como archivo, un enlace normal.
   if (window.claude && typeof window.claude.use === "function"){
@@ -702,13 +707,13 @@ $("importFile").addEventListener("change", async e => {
     if (!d || typeof d !== "object" || !Array.isArray(d.foods) || !Array.isArray(d.log)) throw new Error("formato");
     if (!confirm("Esto reemplazará todos los datos actuales por los del archivo. ¿Continuar?")) return;
     state.profile = Object.assign({}, DEFAULT_PROFILE, d.profile || {});
-    state.foods = d.foods; state.log = d.log; state.weights = Array.isArray(d.weights) ? d.weights : [];
+    state.foods = d.foods; state.log = Core.congelarRegistros(d.log, d.foods).registros; state.weights = Array.isArray(d.weights) ? d.weights : [];
     persist(); renderAll(); toast("Datos importados");
   } catch(err){ toast("Archivo no válido"); }
   finally { e.target.value = ""; }
 });
 $("resetFoods").addEventListener("click", () => {
-  if (!confirm("¿Restaurar los alimentos iniciales? Los alimentos que agregaste se mantienen; los iniciales vuelven a sus valores originales.")) return;
+  if (!confirm("¿Restaurar los alimentos iniciales? Los alimentos que agregaste se mantienen; los iniciales vuelven a sus valores originales. Lo ya registrado no cambia.")) return;
   DEFAULT_FOODS.forEach(df => { const i = state.foods.findIndex(f => f.id === df.id); if (i>=0) state.foods[i] = clone(df); else state.foods.push(clone(df)); });
   persist(); renderAll(); toast("Alimentos restaurados");
 });
