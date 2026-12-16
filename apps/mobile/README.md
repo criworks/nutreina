@@ -4,7 +4,8 @@ Expo + React Native + TypeScript estricto. Usa `@nutreina/core` (las mismas cuen
 que la web) y `@nutreina/tokens` (los mismos colores). Los datos quedan solo en el
 teléfono, con las mismas claves `nt_*` que la web.
 
-Por ahora tiene dos pestañas: **Hoy**, para registrar una comida, y **Datos**, para
+Por ahora tiene dos pestañas: **Hoy**, para registrar una comida o armar el plato antes
+de comer, y **Datos**, para
 importar el respaldo JSON de la web y exportar uno desde el teléfono.
 
 ## Probarla en tu teléfono (sin compilar nada)
