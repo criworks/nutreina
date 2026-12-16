@@ -1,0 +1,115 @@
+// Tipos del contrato del core (packages/core/core.js). El core es JS sin
+// dependencias; estos tipos son lo que consumen las apps en TypeScript.
+// Una prueba falla si core.js exporta algo que no está declarado acá, o al revés.
+
+export type Estado = "crudo" | "cocido";
+export type Macro = "kcal" | "prot" | "carb" | "grasa";
+
+export interface Resultado<T> {
+  ok: boolean;
+  errores: string[];
+  advertencias: string[];
+  /** null cuando ok es false */
+  valor: T | null;
+}
+
+/** Valores por 100 g cocidos. */
+export interface Alimento {
+  id: string;
+  nombre: string;
+  kcal: number;
+  prot: number;
+  carb?: number;
+  grasa?: number;
+  /** gramos cocidos por gramo crudo */
+  factorCocido?: number;
+  porcion?: unknown;
+}
+
+/** Copia congelada del alimento dentro de un registro (Fase 2). */
+export interface FotoAlimento {
+  nombre: string;
+  kcal: number;
+  prot: number;
+  carb: number;
+  grasa: number;
+  factorCocido?: number;
+}
+
+export interface Registro {
+  id: string;
+  /** YYYY-MM-DD */
+  fecha: string;
+  foodId: string;
+  gramos: number;
+  estado: Estado;
+  /** Falta solo en registros anteriores a la Fase 2 que no se pudieron congelar. */
+  alimento?: FotoAlimento;
+  corregidos?: string[];
+}
+
+export interface Totales { kcal: number; prot: number; carb: number; grasa: number; }
+export interface Nutrientes extends Totales { /** gramos cocidos */ g: number; }
+
+export interface Perfil {
+  sexo: "M" | "F";
+  edad: number;
+  peso: number;
+  estatura: number;
+  actividad: number;
+  deficit: number;
+  protGkg: number;
+  modo: "pauta" | "calc";
+  metaKcal?: number;
+  metaProt?: number;
+  metaCarb?: number;
+  metaGrasa?: number;
+}
+
+export interface Metas {
+  tmb: number;
+  mant: number;
+  protMin: number;
+  protMax: number;
+  kcal: number;
+  prot: number;
+  carb: number | null;
+  grasa: number | null;
+  pauta: boolean;
+}
+
+export interface ItemPlato { alimento: Alimento | FotoAlimento; gramos: number; estado: Estado; }
+export interface Simulacion {
+  plato: Totales;
+  despues: Totales;
+  restante: { [K in Macro]: number | null };
+}
+
+export interface ItemMenu { foodId: string; gramos: number; estado: Estado; }
+export interface Menu { id?: string; nombre: string; items: ItemMenu[]; }
+
+export interface EntradaComida { fecha: string; foodId: string; gramos: number | string; estado?: string; }
+export interface CambiosRegistro {
+  gramos?: number | string;
+  fecha?: string;
+  estado?: string;
+  kcal?: number | string | null;
+  prot?: number | string | null;
+  carb?: number | string | null;
+  grasa?: number | string | null;
+}
+
+export const GRAMOS_MAX: number;
+
+export function metas(p: Perfil): Metas;
+export function gramosCocidos(alimento: Pick<Alimento, "factorCocido"> | null | undefined, gramos: number, estado: Estado): number;
+export function nutrientes(alimento: Alimento | FotoAlimento, gramos: number, estado: Estado): Nutrientes;
+export function nutrientesRegistro(r: Registro): Nutrientes | null;
+export function totalesDia(registros: Registro[], fecha: string): Totales;
+export function congelarRegistros(registros: Registro[], alimentos: Alimento[]): { registros: Registro[]; migrados: number; huerfanos: number };
+export function simularPlato(totalesActuales: Totales, m: Pick<Metas, Macro>, items: ItemPlato[]): Simulacion;
+/** Único punto de entrada para anotar una comida. */
+export function registrarComida(entrada: EntradaComida, ctx: { alimentos: Alimento[]; id: string }): Resultado<Registro>;
+export function editarRegistro(registro: Registro, cambios: CambiosRegistro): Resultado<Registro>;
+export function validarMenu(input: { id?: string; nombre?: string; items?: Array<{ foodId: string; gramos: number | string; estado?: string }> }, ctx: { alimentos: Alimento[]; menus?: Menu[] }): Resultado<Menu>;
+export function validarAlimento(input: { nombre?: string; kcal?: number | null; prot?: number | null; carb?: number | null; grasa?: number | null; factorCocido?: number | null; porcion?: unknown }): Resultado<Omit<Alimento, "id">>;

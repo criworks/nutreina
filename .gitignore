@@ -1,2 +1,5 @@
 node_modules/
 dist/
+# Un solo lockfile, el de la raíz: la instalación limpia sale de ahí.
+packages/*/package-lock.json
+apps/*/package-lock.json

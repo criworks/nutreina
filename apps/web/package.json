@@ -1,0 +1,13 @@
+{
+  "name": "@nutreina/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App web de un solo archivo (index.html + core.js)",
+  "dependencies": {
+    "@nutreina/core": "1.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.js"
+  }
+}

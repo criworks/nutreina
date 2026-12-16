@@ -1,0 +1,12 @@
+{
+  "name": "@nutreina/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dominio de la app de nutrición: sin DOM, sin almacenamiento, sin reloj",
+  "main": "core.js",
+  "types": "index.d.ts",
+  "files": ["core.js", "index.d.ts"],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

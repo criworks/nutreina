@@ -153,14 +153,6 @@ test("editar un registro rechaza valores inválidos y avisa crudo sin factor", (
   assert.equal(e.ok, true); assert.equal(e.valor.estado, "cocido"); assert.equal(e.advertencias.length, 1);
 });
 
-test("el build de un solo archivo incluye el core y no lo pide por separado", () => {
-  const { execFileSync } = require("node:child_process");
-  const out = execFileSync(process.execPath, [path.join(__dirname, "..", "build.js")]).toString().trim();
-  const html = fs.readFileSync(out, "utf8");
-  assert.ok(!html.includes('src="core.js"'));
-  assert.ok(html.includes("function registrarComida("));
-});
-
 /* ---------- Menús ---------- */
 
 test("un menú guarda alimento, gramos y estado, sin nutrientes", () => {
@@ -178,4 +170,12 @@ test("un menú necesita nombre y al menos un alimento que exista", () => {
 test("un menú con el mismo nombre avisa que reemplaza", () => {
   const r = C.validarMenu({ id: "nuevo", nombre: "almuerzo", items: [{ foodId: "pollo", gramos: 100 }] }, { alimentos, menus: [{ id: "viejo", nombre: "Almuerzo" }] });
   assert.equal(r.ok, true); assert.deepEqual(r.advertencias, ["Ya había un menú con ese nombre; se reemplazó"]);
+});
+
+/* ---------- Contrato de tipos ---------- */
+
+test("index.d.ts declara exactamente lo que exporta core.js", () => {
+  const dts = fs.readFileSync(path.join(__dirname, "..", "index.d.ts"), "utf8");
+  const declarados = [...dts.matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]).sort();
+  assert.deepEqual(declarados, Object.keys(C).sort());
 });
