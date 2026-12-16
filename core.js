@@ -156,6 +156,23 @@
     return resultado(errores, advertencias, r);
   }
 
+  // Un menú es un plato guardado para repetirlo. Guarda alimento, gramos y estado,
+  // no nutrientes: al cargarlo se calcula con los valores actuales del alimento,
+  // igual que cualquier comida que se anota hoy.
+  function validarMenu(input, ctx) {
+    const errores = [], advertencias = [];
+    const nombre = String(input.nombre || "").trim().slice(0, 60);
+    if (!nombre) errores.push("Ponle nombre al menú");
+    const items = (input.items || []).filter(it => ctx.alimentos.some(a => a.id === it.foodId))
+      .map(it => ({ foodId: it.foodId, gramos: Number(it.gramos), estado: it.estado === "crudo" ? "crudo" : "cocido" }));
+    if (items.length < (input.items || []).length) advertencias.push("Se omitieron alimentos que ya no existen");
+    if (!items.length) errores.push("El plato está vacío");
+    if (items.some(it => !isFinite(it.gramos) || it.gramos <= 0 || it.gramos > GRAMOS_MAX)) errores.push("Hay gramos no válidos");
+    if (nombre && (ctx.menus || []).some(m => m.nombre.toLowerCase() === nombre.toLowerCase() && m.id !== input.id))
+      advertencias.push("Ya había un menú con ese nombre; se reemplazó");
+    return resultado(errores, advertencias, { id: input.id, nombre, items });
+  }
+
   // Valida los campos del formulario de alimento. No asigna id.
   function validarAlimento(input) {
     const errores = [];
@@ -171,5 +188,5 @@
     return resultado(errores, [], a);
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, simularPlato, registrarComida, validarAlimento, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, GRAMOS_MAX };
 });

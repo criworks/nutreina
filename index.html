@@ -92,6 +92,9 @@ nav.tabs svg{width:22px;height:22px}
 .toast.show{opacity:1}
 .row{display:flex;gap:10px}
 .row>*{flex:1}
+.menurow{display:flex;gap:8px;align-items:center}
+.menurow select,.menurow input{flex:1;min-width:0}
+.menurow button{flex:none}
 .bar.carb>i{background:#c9a227}
 .bar.fat>i{background:#9a6fb0}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:0 0 10px}
@@ -133,6 +136,14 @@ details.meal li{margin:0 0 6px}
 
   <div class="card">
     <h2>Agregar</h2>
+    <div class="field" id="menuRow" hidden>
+      <label for="mSel">Menú guardado</label>
+      <div class="menurow">
+        <select id="mSel"></select>
+        <button class="ghost" id="mLoad">Al plato</button>
+        <button class="icon danger" id="mDel" aria-label="Borrar menú">✕</button>
+      </div>
+    </div>
     <div class="field">
       <label for="aFood">Alimento</label>
       <select id="aFood"></select>
@@ -164,6 +175,10 @@ details.meal li{margin:0 0 6px}
     <div class="row">
       <button class="ghost" id="plateClear">Vaciar</button>
       <button class="primary" id="plateLog">Anotar plato</button>
+    </div>
+    <div class="menurow" style="margin-top:10px">
+      <input id="mName" maxlength="60" placeholder="Nombre para repetirlo" aria-label="Nombre del menú">
+      <button class="ghost" id="mSave">Guardar menú</button>
     </div>
   </div>
 
@@ -386,7 +401,7 @@ details.meal li{margin:0 0 6px}
 "use strict";
 
 /* ===================== Almacenamiento ===================== */
-const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt_weights", plate:"nt_plato" };
+const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt_weights", plate:"nt_plato", menus:"nt_menus" };
 
 const DEFAULT_PROFILE = { sexo:"M", edad:38, peso:73.7, estatura:169, actividad:1.4, deficit:350, protGkg:1.8,
   modo:"pauta", metaKcal:2000, metaProt:135, metaCarb:235, metaGrasa:65, pautaVer:1 };
@@ -449,6 +464,7 @@ const state = {
   foods: load(KEYS.foods, null) || clone(DEFAULT_FOODS),
   log: load(KEYS.log, []),
   weights: load(KEYS.weights, []),
+  menus: load(KEYS.menus, []), // platos guardados para repetir: [{ id, nombre, items:[{ foodId, gramos, estado }] }]
   plate: load(KEYS.plate, [])   // borrador del plato que se está armando: [{ id, foodId, gramos, estado }]
 };
 // Migración única: aplica la pauta de la nutricionista a perfiles guardados antes.
@@ -469,7 +485,7 @@ const state = {
 state.log = window.NTCore.congelarRegistros(state.log, state.foods).registros;
 function persist(){
   save(KEYS.profile, state.profile); save(KEYS.foods, state.foods);
-  save(KEYS.log, state.log); save(KEYS.weights, state.weights);
+  save(KEYS.log, state.log); save(KEYS.weights, state.weights); save(KEYS.menus, state.menus);
 }
 persist();
 
@@ -675,6 +691,35 @@ $("plateList").addEventListener("click", e => {
   const b = e.target.closest("[data-prm]"); if (!b) return;
   state.plate = state.plate.filter(x => x.id !== b.dataset.prm); savePlate();
 });
+/* ----- Menús: un plato guardado para repetirlo ----- */
+function renderMenus(){
+  const prev = $("mSel").value;
+  const ms = [...state.menus].sort((a,b) => a.nombre.localeCompare(b.nombre,"es"));
+  $("menuRow").hidden = !ms.length;
+  $("mSel").innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.nombre)}</option>`).join("");
+  if (ms.some(m => m.id === prev)) $("mSel").value = prev;
+}
+$("mSave").addEventListener("click", () => {
+  const nombre = $("mName").value;
+  const prev = state.menus.find(m => m.nombre.toLowerCase() === nombre.trim().toLowerCase());
+  const r = Core.validarMenu({ id: prev ? prev.id : uid(), nombre, items: state.plate }, { alimentos: state.foods, menus: state.menus });
+  if (!r.ok) return toast(r.errores[0]);
+  state.menus = state.menus.filter(m => m.id !== r.valor.id).concat([r.valor]);
+  save(KEYS.menus, state.menus); $("mName").value = ""; renderMenus(); $("mSel").value = r.valor.id;
+  toast(r.advertencias[0] || "Menú guardado");
+});
+$("mLoad").addEventListener("click", () => {
+  const m = state.menus.find(x => x.id === $("mSel").value); if (!m) return;
+  const ok = m.items.filter(it => foodById(it.foodId));
+  ok.forEach(it => state.plate.push({ id: uid(), foodId: it.foodId, gramos: it.gramos, estado: it.estado }));
+  savePlate(); $("plateCard").scrollIntoView({ behavior:"smooth", block:"start" });
+  toast(ok.length < m.items.length ? "Cargado; faltan alimentos que ya no existen" : `${m.nombre} al plato`);
+});
+$("mDel").addEventListener("click", () => {
+  const m = state.menus.find(x => x.id === $("mSel").value); if (!m) return;
+  state.menus = state.menus.filter(x => x.id !== m.id); save(KEYS.menus, state.menus); renderMenus();
+  toast(`Menú "${m.nombre}" borrado`);
+});
 $("plateClear").addEventListener("click", () => { state.plate = []; savePlate(); });
 $("plateLog").addEventListener("click", () => {
   const rs = state.plate.map(it => Core.registrarComida({ fecha: curDate, foodId: it.foodId, gramos: it.gramos, estado: it.estado },
@@ -800,7 +845,7 @@ $("wList").addEventListener("click", e => {
 
 /* ===================== Exportar / importar ===================== */
 $("exportBtn").addEventListener("click", async () => {
-  const data = { version:2, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights };
+  const data = { version:2, exportado: new Date().toISOString(), profile: state.profile, foods: state.foods, log: state.log, weights: state.weights, menus: state.menus };
   const json = JSON.stringify(data, null, 2), filename = `nutricion-${todayISO()}.json`;
   // Dentro del visor de claude.ai se usa su API de descargas; abierto como archivo, un enlace normal.
   if (window.claude && typeof window.claude.use === "function"){
@@ -826,6 +871,7 @@ $("importFile").addEventListener("change", async e => {
     if (!confirm("Esto reemplazará todos los datos actuales por los del archivo. ¿Continuar?")) return;
     state.profile = Object.assign({}, DEFAULT_PROFILE, d.profile || {});
     state.foods = d.foods; state.log = Core.congelarRegistros(d.log, d.foods).registros; state.weights = Array.isArray(d.weights) ? d.weights : [];
+    if (Array.isArray(d.menus)) state.menus = d.menus;
     persist(); renderAll(); toast("Datos importados");
   } catch(err){ toast("Archivo no válido"); }
   finally { e.target.value = ""; }
@@ -838,7 +884,7 @@ $("resetFoods").addEventListener("click", () => {
 $("resetAll").addEventListener("click", () => {
   if (!confirm("¿Borrar TODO (perfil, alimentos, registro y peso)? Exporta un respaldo antes si lo necesitas.")) return;
   Object.values(KEYS).forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
-  state.profile = clone(DEFAULT_PROFILE); state.foods = clone(DEFAULT_FOODS); state.log = []; state.weights = []; state.plate = [];
+  state.profile = clone(DEFAULT_PROFILE); state.foods = clone(DEFAULT_FOODS); state.log = []; state.weights = []; state.plate = []; state.menus = [];
   persist(); renderAll(); toast("Datos borrados");
 });
 function renderStorageInfo(){
@@ -846,7 +892,7 @@ function renderStorageInfo(){
 }
 
 /* ===================== Inicio ===================== */
-function renderAll(){ fillProfile(); renderGoals(); renderFoods(); renderDay(); renderWeights(); renderStorageInfo(); }
+function renderAll(){ renderMenus(); fillProfile(); renderGoals(); renderFoods(); renderDay(); renderWeights(); renderStorageInfo(); }
 document.querySelector('[data-tab="datos"]').addEventListener("click", renderStorageInfo);
 renderAll();
 

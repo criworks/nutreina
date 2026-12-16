@@ -160,3 +160,22 @@ test("el build de un solo archivo incluye el core y no lo pide por separado", ()
   assert.ok(!html.includes('src="core.js"'));
   assert.ok(html.includes("function registrarComida("));
 });
+
+/* ---------- Menús ---------- */
+
+test("un menú guarda alimento, gramos y estado, sin nutrientes", () => {
+  const r = C.validarMenu({ id: "m1", nombre: "  Almuerzo pollo ", items: [{ foodId: "pollo", gramos: 120, estado: "crudo", id: "x" }, { foodId: "arrozintegral", gramos: "150" }] }, { alimentos, menus: [] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.valor, { id: "m1", nombre: "Almuerzo pollo", items: [{ foodId: "pollo", gramos: 120, estado: "crudo" }, { foodId: "arrozintegral", gramos: 150, estado: "cocido" }] });
+});
+
+test("un menú necesita nombre y al menos un alimento que exista", () => {
+  assert.deepEqual(C.validarMenu({ nombre: "", items: [] }, { alimentos }).errores, ["Ponle nombre al menú", "El plato está vacío"]);
+  const r = C.validarMenu({ nombre: "X", items: [{ foodId: "pollo", gramos: 100 }, { foodId: "borrado", gramos: 50 }] }, { alimentos });
+  assert.equal(r.ok, true); assert.equal(r.valor.items.length, 1); assert.equal(r.advertencias.length, 1);
+});
+
+test("un menú con el mismo nombre avisa que reemplaza", () => {
+  const r = C.validarMenu({ id: "nuevo", nombre: "almuerzo", items: [{ foodId: "pollo", gramos: 100 }] }, { alimentos, menus: [{ id: "viejo", nombre: "Almuerzo" }] });
+  assert.equal(r.ok, true); assert.deepEqual(r.advertencias, ["Ya había un menú con ese nombre; se reemplazó"]);
+});
