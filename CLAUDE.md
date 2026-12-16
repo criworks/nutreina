@@ -34,6 +34,14 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   advertencia es válido (ej. "crudo" en un alimento sin factor se anota como cocido).
 - Una prueba falla si `core.js` usa `document`, `window`, `localStorage`, el reloj o `crypto`.
 
+## Armar el plato
+
+- En Hoy, "+ Al plato" junta alimentos en un borrador (`nt_plato`) que sobrevive a
+  cerrar la app. Se ve el total del plato y lo que quedaría del día; "Anotar plato"
+  registra todo junto por `registrarComida()`. "Agregar al día" sigue siendo el
+  camino de un toque.
+- Lo que queda o lo que sobra se informa en color, nunca bloquea.
+
 ## Fase 2 — Hechos que se guardan
 
 - Un registro guarda una **copia congelada del alimento** (`alimento`: nombre, valores
@@ -60,6 +68,5 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 ## Pendientes (esperan su turno)
 
 - Menús prehechos, definidos a partir de lo que ya se registra suelto.
-- Pantalla para armar el plato (el core ya tiene `simularPlato`).
 - Pantalla para editar un registro individual (el core ya lo soporta).
 - Calculadora de queso, gráfico semanal de peso, pulido.
