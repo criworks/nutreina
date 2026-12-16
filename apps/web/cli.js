@@ -3,7 +3,7 @@
 // Usa los alimentos por defecto de index.html.
 const fs = require("node:fs");
 const path = require("node:path");
-const C = require("./core.js");
+const C = require("@nutreina/core");
 
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const bloque = html.match(/const DEFAULT_FOODS = (\[[\s\S]*?\n\])/)[1];

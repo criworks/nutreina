@@ -6,14 +6,23 @@ Registro de comidas y macros para una persona, armado con el método por capas
 
 ## Estructura
 
-- `core.js`: el dominio. Sin DOM, sin localStorage, sin leer el reloj; lo que depende
-  del entorno (fecha, id, alimentos) entra como argumento. Corre igual en el
-  navegador (`window.NTCore`) y en Node (`require`).
-- `index.html`: pantallas y almacenamiento. Importa el core; no repite sus cuentas.
-- `test/`: pruebas del core con `node --test` (`npm test`). Sin dependencias.
-- `cli.js`: probar el core sin pantalla: `node cli.js pollo 120 crudo`.
+Monorepo con npm workspaces y **un solo lockfile, el de la raíz** (los de los
+paquetes van al gitignore). Node fijado en `.nvmrc`. Antes de nada: `npm install`
+en la raíz, que enlaza `@nutreina/core` dentro de las apps.
 
-Se publica como artifact de claude.ai con dos archivos (`index.html` y `core.js`).
+- `packages/core/` (`@nutreina/core`): el dominio. `core.js` sin DOM, sin
+  localStorage, sin leer el reloj; lo que depende del entorno (fecha, id,
+  alimentos) entra como argumento. Corre igual en el navegador (`window.NTCore`),
+  en Node y en la app móvil (`require`). Tipos del contrato en `index.d.ts`: una
+  prueba falla si no coinciden con lo que exporta `core.js`. Pruebas en `test/`.
+- `apps/web/` (`@nutreina/web`): `index.html` (pantallas y almacenamiento; carga
+  `core.js`, no repite sus cuentas), `build.js` y `cli.js` (probar el core sin
+  pantalla: `node apps/web/cli.js pollo 120 crudo`). **No guarda copia del core**:
+  una prueba falla si aparece `apps/web/core.js`.
+- `npm test` en la raíz corre las pruebas de todos los paquetes.
+
+Se publica como artifact de claude.ai con dos archivos: `apps/web/index.html` como
+`index.html` y `packages/core/core.js` como `core.js`.
 
 ## Fase 0 — Problema y postura
 
@@ -62,10 +71,25 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
   un respaldo) con `congelarRegistros()`, usando el catálogo de ese momento, que es
   lo que la app mostraba. La prueba de replay compara contra la cuenta vieja.
 
+## Fase 6 — Capas compartidas
+
+- Paso 1 (hecho): el core es un paquete propio que usan la web y, después, la app
+  móvil. Comprobación: `dist/nutricion.html` salió idéntico byte a byte antes y
+  después de mover el core.
+- Siguiente: tokens de diseño en `packages/tokens`.
+
+## App móvil (en camino)
+
+Expo + React Native + TypeScript estricto, en `apps/mobile`. Datos solo en el
+teléfono (sin API, base de datos ni login), salvo que la persona decida otra cosa.
+Orden: tokens → esqueleto con una sola pantalla (registrar una comida) → importar
+el respaldo JSON → el resto, una funcionalidad por PR. La versión web de un solo
+archivo sigue funcionando mientras tanto.
+
 ## Fases 7–8 — Revisión y entrega
 
 - Se usa en el teléfono como **un solo archivo HTML** pasado por Bluetooth:
-  `npm run build` genera `dist/nutricion.html` (core.js adentro). Ese archivo se
+  `npm run build` genera `apps/web/dist/nutricion.html` (core.js adentro). Ese archivo se
   genera, nunca se edita a mano.
 - También se publica como artifact de claude.ai (`index.html` + `core.js`). Cada
   copia guarda sus datos por separado en su navegador: el respaldo JSON (Datos →
