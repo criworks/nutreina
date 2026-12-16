@@ -8,7 +8,8 @@
   ],
   "scripts": {
     "test": "npm test --workspaces",
-    "build": "npm run build -w @nutreina/web"
+    "build": "npm run build -w @nutreina/web",
+    "tokens:css": "npm run tokens:css -w @nutreina/tokens"
   },
   "engines": {
     "node": ">=22"

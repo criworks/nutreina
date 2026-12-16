@@ -19,10 +19,17 @@ en la raíz, que enlaza `@nutreina/core` dentro de las apps.
   `core.js`, no repite sus cuentas), `build.js` y `cli.js` (probar el core sin
   pantalla: `node apps/web/cli.js pollo 120 crudo`). **No guarda copia del core**:
   una prueba falla si aparece `apps/web/core.js`.
+- `packages/tokens/` (`@nutreina/tokens`): colores, medidas y tipografía. Paleta
+  cruda + capa semántica (`bg`, `card`, `accent`, `prot`, `carb`, `fat`, `warn`...),
+  en claro y oscuro. Las pantallas usan solo la capa semántica.
+- `apps/web/tokens.css` **se genera** con `npm run tokens:css` y nunca se edita a
+  mano: una prueba falla si quedó desincronizado. Otra falla si el `<style>` de
+  `index.html` escribe un color suelto en vez de usar una variable.
 - `npm test` en la raíz corre las pruebas de todos los paquetes.
 
-Se publica como artifact de claude.ai con dos archivos: `apps/web/index.html` como
-`index.html` y `packages/core/core.js` como `core.js`.
+Se publica como artifact de claude.ai con tres archivos: `apps/web/index.html` como
+`index.html`, `apps/web/tokens.css` como `tokens.css` y `packages/core/core.js`
+como `core.js`.
 
 ## Fase 0 — Problema y postura
 
@@ -76,7 +83,11 @@ de la meta. La pauta de la nutricionista manda sobre cualquier cálculo de la ap
 - Paso 1 (hecho): el core es un paquete propio que usan la web y, después, la app
   móvil. Comprobación: `dist/nutricion.html` salió idéntico byte a byte antes y
   después de mover el core.
-- Siguiente: tokens de diseño en `packages/tokens`.
+- Paso 2 (hecho): tokens de diseño en `packages/tokens`. Comprobación: los estilos
+  computados de los 622 elementos de la web, en claro, oscuro y con tema forzado,
+  salieron idénticos antes y después (y cambiar un token sí los mueve).
+- Un fix visual va al token o al componente compartido; si aplica a una sola
+  pantalla, se arregla ahí pero con un token que ya existe.
 
 ## App móvil (en camino)
 
@@ -89,9 +100,9 @@ archivo sigue funcionando mientras tanto.
 ## Fases 7–8 — Revisión y entrega
 
 - Se usa en el teléfono como **un solo archivo HTML** pasado por Bluetooth:
-  `npm run build` genera `apps/web/dist/nutricion.html` (core.js adentro). Ese archivo se
+  `npm run build` genera `apps/web/dist/nutricion.html` (core.js y tokens.css adentro). Ese archivo se
   genera, nunca se edita a mano.
-- También se publica como artifact de claude.ai (`index.html` + `core.js`). Cada
+- También se publica como artifact de claude.ai (`index.html` + `tokens.css` + `core.js`). Cada
   copia guarda sus datos por separado en su navegador: el respaldo JSON (Datos →
   Exportar / Importar) es la forma de moverlos.
 - Antes de publicar un cambio que convierte datos, la persona exporta un respaldo.
