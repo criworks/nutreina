@@ -114,6 +114,39 @@ export async function anotarPlato(fecha: string): Promise<{ anotados: number; qu
   return { anotados: ok ? nuevos.length : 0, quedaron: quedan.length, ok };
 }
 
+/* ---------- Menús: un plato guardado para repetirlo ---------- */
+// Guarda alimento, gramos y estado, no nutrientes: al cargarlo se calcula con los
+// valores actuales del alimento. Si ya hay un menú con ese nombre, se reemplaza
+// (Core.validarMenu lo avisa), igual que en la web.
+
+export async function guardarMenu(nombre: string): Promise<Resultado<{ id: string; nombre: string; reemplazo: boolean }>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const { menus, plate, foods } = estado.datos;
+  const previo = menus.find(m => m.nombre.toLowerCase() === nombre.trim().toLowerCase());
+  const r = Core.validarMenu({ id: previo?.id ?? nuevoId(), nombre, items: plate }, { alimentos: foods, menus });
+  if (!r.ok || !r.valor) return { ...r, valor: null };
+  const menu = { ...r.valor, id: r.valor.id ?? nuevoId() };
+  const ok = await escribir({ menus: [...menus.filter(m => m.id !== menu.id), menu] });
+  return ok ? { ...r, valor: { id: menu.id, nombre: menu.nombre, reemplazo: !!previo } } : falla("No se pudo guardar en el teléfono");
+}
+
+/** Suma los alimentos del menú al plato. Los que ya no existen se omiten. */
+export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: number; omitidos: number }> {
+  if (estado.fase !== "listo") return { ok: false, cargados: 0, omitidos: 0 };
+  const { menus, foods, plate } = estado.datos;
+  const m = menus.find(x => x.id === id);
+  if (!m) return { ok: false, cargados: 0, omitidos: 0 };
+  const items = m.items.filter(it => foods.some(a => a.id === it.foodId))
+    .map(it => ({ id: nuevoId(), foodId: it.foodId, gramos: it.gramos, estado: it.estado }));
+  const ok = await escribir({ plate: [...plate, ...items] });
+  return { ok, cargados: ok ? items.length : 0, omitidos: m.items.length - items.length };
+}
+
+export async function borrarMenu(id: string): Promise<boolean> {
+  if (estado.fase !== "listo") return false;
+  return escribir({ menus: estado.datos.menus.filter(m => m.id !== id) });
+}
+
 /** Reemplaza los datos por los de un respaldo ya leído con Core.leerRespaldo. */
 export async function reemplazarConRespaldo(valor: NonNullable<ReturnType<typeof Core.leerRespaldo>["valor"]>): Promise<boolean> {
   if (estado.fase !== "listo") return false;

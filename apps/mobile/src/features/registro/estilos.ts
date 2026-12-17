@@ -51,6 +51,8 @@ export function estilos(c: Colores) {
       paddingHorizontal: space.sm, overflow: "hidden"
     },
     botonesRegistro: { flexDirection: "row", gap: space.sm },
+    sinMargen: { marginBottom: 0 },
+    botonAncho: { paddingHorizontal: space.xl },
     primarioTexto: { color: c.accentInk, fontSize: font.size.body, fontWeight: font.weight.semibold },
     despues: { marginTop: space.xs },
     aviso: { fontSize: font.size.small, marginTop: space.md, textAlign: "center" },
