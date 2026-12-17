@@ -9,7 +9,7 @@ import type { Alimento, Estado, Metas, Simulacion, Totales } from "@nutreina/cor
 import { font } from "@nutreina/tokens";
 import { useTema, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
-import { useDia, type ItemPlatoVista } from "./useDia";
+import { useDia, type ItemPlatoVista, type MenuVista } from "./useDia";
 import { estilos, type E } from "./estilos";
 import { fechaLarga } from "./fechas";
 import { EditarRegistro } from "./EditarRegistro";
@@ -70,7 +70,25 @@ export function PantallaHoy() {
   }
 
   if (dia.error) return <SafeAreaView style={e.pantalla}><Text style={e.vacio}>{dia.error}</Text></SafeAreaView>;
-  if (dia.cargando || !dia.metas || !dia.totales || !dia.registros || !dia.plato || !dia.itemsPlato) return <SafeAreaView style={e.pantalla} />;
+  async function guardarMenu(nombre: string) {
+    const r = await dia.guardarMenu(nombre);
+    if (!r.ok) { setAviso({ texto: r.errores[0] ?? "No se pudo guardar", tipo: "warn" }); return false; }
+    setAviso({ texto: r.advertencias[0] ?? `Menú "${r.valor?.nombre ?? ""}" ${r.valor?.reemplazo ? "reemplazado" : "guardado"}`, tipo: r.advertencias.length ? "warn" : "ok" });
+    return true;
+  }
+
+  async function cargarMenu(m: MenuVista) {
+    const r = await dia.cargarMenu(m.id);
+    if (!r.ok) { setAviso({ texto: "No se pudo cargar el menú", tipo: "warn" }); return; }
+    setAviso(r.omitidos ? { texto: "Cargado; faltan alimentos que ya no existen", tipo: "warn" } : { texto: `${m.nombre} al plato`, tipo: "ok" });
+  }
+
+  async function borrarMenu(m: MenuVista) {
+    const ok = await dia.borrarMenu(m.id);
+    setAviso(ok ? { texto: `Menú "${m.nombre}" borrado`, tipo: "ok" } : { texto: "No se pudo borrar", tipo: "warn" });
+  }
+
+  if (dia.cargando || !dia.metas || !dia.totales || !dia.registros || !dia.plato || !dia.itemsPlato || !dia.menus) return <SafeAreaView style={e.pantalla} />;
 
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
@@ -150,8 +168,12 @@ export function PantallaHoy() {
           {aviso && <Text style={[e.aviso, { color: aviso.tipo === "warn" ? t.c.warn : t.c.accent }]}>{aviso.texto}</Text>}
         </View>
 
+        {dia.menus.length > 0 && (
+          <Menus menus={dia.menus} onCargar={cargarMenu} onBorrar={borrarMenu} e={e} c={t.c} />
+        )}
+
         {dia.plato.length > 0 && (
-          <Plato
+          <Plato onGuardarMenu={guardarMenu}
             plato={dia.plato} s={Core.simularPlato(dia.totales, dia.metas, dia.itemsPlato)} pauta={dia.metas.pauta}
             onQuitar={id => dia.quitarDelPlato(id)} onVaciar={() => dia.vaciarPlato()} onAnotar={anotarPlato} e={e} c={t.c}
           />
@@ -283,8 +305,9 @@ function Quedaria({ r, pauta, c }: { r: Simulacion["restante"]; pauta: boolean; 
   );
 }
 
-function Plato(p: { plato: ItemPlatoVista[]; s: Simulacion; pauta: boolean; onQuitar: (id: string) => void; onVaciar: () => void; onAnotar: () => void; e: E; c: Colores }) {
+function Plato(p: { onGuardarMenu: (nombre: string) => Promise<boolean>; plato: ItemPlatoVista[]; s: Simulacion; pauta: boolean; onQuitar: (id: string) => void; onVaciar: () => void; onAnotar: () => void; e: E; c: Colores }) {
   const { e, c, s } = p;
+  const [nombreMenu, setNombreMenu] = useState("");
   return (
     <View style={e.tarjeta}>
       <Text style={e.subtitulo}>Plato en armado</Text>
@@ -318,6 +341,47 @@ function Plato(p: { plato: ItemPlatoVista[]; s: Simulacion; pauta: boolean; onQu
           <Text style={e.primarioTexto}>Anotar plato</Text>
         </Pressable>
       </View>
+      <View style={[e.fila, e.espacioArriba]}>
+        <TextInput
+          style={[e.campo, e.mitad, e.sinMargen]} value={nombreMenu} onChangeText={setNombreMenu} maxLength={60}
+          placeholder="Nombre para repetirlo" placeholderTextColor={c.muted} accessibilityLabel="Nombre del menú"
+        />
+        <Pressable
+          onPress={async () => { if (await p.onGuardarMenu(nombreMenu)) setNombreMenu(""); }}
+          style={({ pressed }) => [e.secundarioBoton, e.botonAncho, pressed && e.presionado]}
+        >
+          <Text style={e.texto}>Guardar menú</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+// Platos guardados para repetirlos. Se cargan al plato, donde se ajustan antes de anotar.
+function Menus(p: { menus: MenuVista[]; onCargar: (m: MenuVista) => void; onBorrar: (m: MenuVista) => void; e: E; c: Colores }) {
+  const { e, c } = p;
+  return (
+    <View style={e.tarjeta}>
+      <Text style={e.subtitulo}>Menús</Text>
+      {p.menus.map((m, i) => (
+        <View key={m.id} style={[e.registro, i > 0 && e.separador]}>
+          <View style={e.info}>
+            <Text style={[e.texto, e.negrita]}>{m.nombre}</Text>
+            <Text style={e.secundario}>
+              {m.items} {m.items === 1 ? "alimento" : "alimentos"} · {fmt(m.kcal)} kcal · P {fmt(m.prot, 1)}
+              {m.faltan ? ` · ${m.faltan} ya no existe` : ""}
+            </Text>
+          </View>
+          <View style={e.botonesRegistro}>
+            <Pressable onPress={() => p.onCargar(m)} style={e.chico} accessibilityLabel={`Cargar ${m.nombre} al plato`}>
+              <Text style={e.secundario}>Al plato</Text>
+            </Pressable>
+            <Pressable onPress={() => p.onBorrar(m)} style={e.chico} accessibilityLabel={`Borrar menú ${m.nombre}`}>
+              <Text style={[e.secundario, { color: c.warn }]}>Borrar</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

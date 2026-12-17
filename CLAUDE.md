@@ -119,8 +119,12 @@ login, salvo que la persona decida otra cosa.
 - Editar (hecho): en Hoy se navega entre días (‹ fecha ›) y cada registro tiene
   "Editar", que corrige de a uno por `Core.editarRegistro()` (gramos, fecha, estado y
   valores por 100 g de ese registro) y marca "editado".
+- Menús (hecho): "Guardar menú" en el plato en armado (por `Core.validarMenu()`, mismo
+  nombre = reemplaza), tarjeta Menús en Hoy con "Al plato" y "Borrar". Clave `nt_menus`.
+- Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
+  la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →
-  editar (hecho) → menús, Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
+  editar (hecho) → menús (hecho) → Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
   menús, peso, perfil, alimentos propios) se mantiene al importar y vuelve a salir al
   exportar, así que se puede ir y volver entre web y teléfono sin perder nada.
 
