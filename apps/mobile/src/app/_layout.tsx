@@ -23,6 +23,7 @@ export default function Layout() {
         }}
       >
         <Tabs.Screen name="index" options={{ title: "Hoy", tabBarIcon: icono("today-outline") }} />
+        <Tabs.Screen name="plan" options={{ title: "Plan", tabBarIcon: icono("body-outline") }} />
         <Tabs.Screen name="datos" options={{ title: "Datos", tabBarIcon: icono("save-outline") }} />
       </Tabs>
     </>

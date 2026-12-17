@@ -11,7 +11,7 @@ import { useTema, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
 import { useDia, type ItemPlatoVista, type MenuVista } from "./useDia";
 import { estilos, type E } from "./estilos";
-import { fechaLarga } from "./fechas";
+import { fechaLarga } from "../../lib/fechas";
 import { EditarRegistro } from "./EditarRegistro";
 
 export function PantallaHoy() {

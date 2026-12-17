@@ -121,11 +121,18 @@ login, salvo que la persona decida otra cosa.
   valores por 100 g de ese registro) y marca "editado".
 - Menús (hecho): "Guardar menú" en el plato en armado (por `Core.validarMenu()`, mismo
   nombre = reemplaza), tarjeta Menús en Hoy con "Al plato" y "Borrar". Clave `nt_menus`.
+- Plan (hecho): pestaña con el InBody, el registro de peso y la pauta con sus opciones de
+  comida. El InBody y la pauta son **datos de la nutricionista en el core**
+  (`Core.planNutricionista()`), no cálculos; una prueba falla si la pestaña Plan de la web
+  dice otra cosa. El peso entra por `Core.registrarPeso()` (un peso a mano por día; el del
+  InBody se mantiene) y el avance sale de `Core.progresoPeso()`, los mismos que usa la web
+  (prueba de replay contra la cuenta vieja). El peso del InBody se siembra una sola vez
+  con `Core.sembrarPesoInBody()` (marca `weightsSeeded`), así borrarlo no lo hace volver.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →
-  editar (hecho) → menús (hecho) → Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
-  menús, peso, perfil, alimentos propios) se mantiene al importar y vuelve a salir al
+  editar (hecho) → menús (hecho) → Plan (hecho) → alimentos, perfil, de a una por PR. Lo que la móvil todavía no
+  tiene (perfil, alimentos propios) se mantiene al importar y vuelve a salir al
   exportar, así que se puede ir y volver entre web y teléfono sin perder nada.
 
 ## Fases 7–8 — Revisión y entrega
