@@ -7,7 +7,7 @@ import type { CambiosRegistro, Estado, Registro, Resultado } from "@nutreina/cor
 import type { Colores } from "../../tema";
 import { correrFecha } from "../../datos/entorno";
 import { numero } from "../../lib/formato";
-import { fechaCorta } from "./fechas";
+import { fechaCorta } from "../../lib/fechas";
 import type { E } from "./estilos";
 
 const MACROS = [["kcal", "kcal"], ["prot", "Proteína g"], ["carb", "Carbos g"], ["grasa", "Grasa g"]] as const;

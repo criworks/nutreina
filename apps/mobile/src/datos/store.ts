@@ -4,7 +4,7 @@
 // Sin reintentos: si guardar falla, se vuelve a lo que había y se informa.
 import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
-import type { CambiosRegistro, EntradaComida, Registro, Resultado } from "@nutreina/core";
+import type { CambiosRegistro, EntradaComida, Peso, Registro, Resultado } from "@nutreina/core";
 import { cargar, guardar, type DatosTelefono, type ItemPlatoGuardado } from "./almacen";
 import { nuevoId } from "./entorno";
 
@@ -20,7 +20,12 @@ const fijar = (e: Estado) => { estado = e; avisar(); };
 
 let carga: Promise<void> | null = null;
 function iniciar() {
-  carga ??= cargar().then(d => fijar({ fase: "listo", datos: d }), () => fijar({ fase: "error", datos: null }));
+  carga ??= cargar().then(d => {
+    fijar({ fase: "listo", datos: d });
+    // Igual que la web: el peso del InBody entra una sola vez a la lista de pesos.
+    const sem = Core.sembrarPesoInBody(d.weights, d.profile);
+    if (sem) void escribir(sem);
+  }, () => fijar({ fase: "error", datos: null }));
 }
 
 export function useDatos(): Estado {
@@ -145,6 +150,23 @@ export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: n
 export async function borrarMenu(id: string): Promise<boolean> {
   if (estado.fase !== "listo") return false;
   return escribir({ menus: estado.datos.menus.filter(m => m.id !== id) });
+}
+
+/* ---------- Peso ---------- */
+// Un día tiene un solo peso anotado a mano (Core.registrarPeso reemplaza el de esa
+// fecha; el del InBody se mantiene), igual que en la web.
+
+export async function anotarPeso(entrada: { fecha: string; kg: number }): Promise<Resultado<Peso[]>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const r = Core.registrarPeso(estado.datos.weights, entrada, { id: nuevoId() });
+  if (!r.ok || !r.valor) return r;
+  const ok = await escribir({ weights: r.valor });
+  return ok ? r : falla("No se pudo guardar en el teléfono");
+}
+
+export async function quitarPeso(id: string): Promise<boolean> {
+  if (estado.fase !== "listo") return false;
+  return escribir({ weights: estado.datos.weights.filter(w => w.id !== id) });
 }
 
 /** Reemplaza los datos por los de un respaldo ya leído con Core.leerRespaldo. */

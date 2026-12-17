@@ -242,6 +242,117 @@
     return resultado(errores, [], a);
   }
 
+  /* ---------- Peso ---------- */
+
+  const PESO_MIN = 30, PESO_MAX = 250;
+
+  // Anota un peso. Un día tiene un solo peso anotado a mano: si ya había uno en esa
+  // fecha, se reemplaza (los que traen nota, como el del InBody, se mantienen).
+  // Devuelve la lista nueva; no modifica la entrada.
+  function registrarPeso(pesos, entrada, ctx) {
+    const errores = [];
+    const kg = Number(entrada.kg);
+    if (!isFinite(kg) || kg < PESO_MIN || kg > PESO_MAX) errores.push("Ingresa un peso válido");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha || "")) errores.push("Fecha no válida");
+    const lista = pesos.filter(w => w.fecha !== entrada.fecha || w.nota).concat([{ id: ctx.id, fecha: entrada.fecha, kg }]);
+    return resultado(errores, [], lista);
+  }
+
+  // Cuánto se lleva desde el punto de partida (el InBody) hacia el peso objetivo.
+  // null si no hay pesos anotados.
+  function progresoPeso(pesos, partida, objetivo) {
+    const ordenados = pesos.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const actual = ordenados[0];
+    if (!actual) return null;
+    const bajado = partida - actual.kg, falta = actual.kg - objetivo;
+    const pct = partida > objetivo ? Math.max(0, Math.min(100, bajado / (partida - objetivo) * 100)) : 0;
+    return { actual, bajado, falta, pct, ordenados };
+  }
+
+  /* ---------- Plan de la nutricionista ---------- */
+
+  // El InBody del 7 dic 2026 y la pauta con sus opciones de comida, tal como los
+  // entregó la nutricionista. Es dato, no cálculo: la app no los recalcula ni los
+  // contradice. Lo comparten la web y el teléfono; una prueba falla si el texto de
+  // la pestaña Plan de la web se aparta de esto.
+  const PLAN = {
+    inbody: {
+      fecha: "2026-12-07", peso: 73.7, objetivo: 68, grasaPct: 21.5, grasaKg: 15.9, musculo: 32.8,
+      objetivoNota: "−5,7 kg de grasa, 0 músculo", imc: 25.8,
+      visceral: { valor: 7, ref: "rango 1–9", alto: false },
+      cinturaCadera: { valor: 0.94, ref: "ref 0,80–0,90", alto: true },
+      troncoKg: 8.9, troncoPct: 222, tmb: 1619, puntaje: 78
+    },
+    nota: "5 tiempos de comida, sin pasar más de 4 horas sin comer. Los cereales se pesan cocidos y las carnes crudas.",
+    comidas: [
+      { titulo: "Desayuno y once", elegir: true, numerada: true, opciones: [
+        "2 reb. pan integral + 1 cdta mermelada sin azúcar + 1 cda queso cottage + 200–300 ml leche protein + 1 fruta",
+        "½ marraqueta + 1 cda palta u 8 aceitunas + 2 láminas pechuga de pollo + infusión",
+        "2 reb. pan integral + 1 lámina queso + 2 huevos revueltos + 200–300 ml leche protein",
+        "3 cdas granola + 1 yogurt protein (o 200 ml leche protein) + 1 fruta + 100 g berries + infusión",
+        "Batido: ½ taza avena + ½ taza leche semi/descremada + 1 fruta + 1 scoop proteína (+ 1 cdta mantequilla de maní opcional)",
+        "2 reb. pan integral + 1 cdta mermelada sin azúcar + 2 reb. quesillo + 200–300 ml leche protein",
+        "½ marraqueta + 1 lámina queso + 2 láminas pechuga de pollo + 350–400 ml leche protein",
+        "2 reb. pan integral + 1 cda palta + 2 huevos + infusión",
+        "2 reb. pan integral + ½ lata atún con 1 yogurt natural + 1 cda palta + mostaza + hojas verdes + infusión",
+        "7 galletas de salvado + omelette (3 huevos + 2 porc. verduras + mostaza) + infusión",
+        "½ marraqueta + 2 láminas pechuga + 2 reb. quesillo + hojas verdes + tomate + 6 aceitunas",
+        "2 panqueques (80 g avena + 2 huevos + 200 ml leche protein) + relleno sin azúcar + infusión",
+        "Porridge 60 g avena + 1 fruta + 1 cda chía + 2 huevos + 1 yogurt griego + infusión",
+        "1 fajita L + 2 huevos + 2 láminas pechuga + infusión + 1 fruta",
+        "4 galletas de arroz + 2 cdtas mantequilla de maní + 200–300 ml leche protein + 1 fruta",
+        "2 reb. pan integral + 1 lámina queso + tomate + 2 láminas pechuga + infusión",
+        "2 reb. pan integral + 100 g pollo + 1 cda palta + mostaza + hojas verdes + tomate + infusión"
+      ] },
+      { titulo: "Merienda mañana o tarde", elegir: true, numerada: false, opciones: [
+        "1 yogurt semidescremado o protein + 1 barrita de cereal",
+        "1 fruta + 1 jalea sin azúcar + 1 yogurt protein",
+        "1 fruta + 1 cdta mantequilla de maní",
+        "200 ml leche protein + 1 puñado de frutos secos sin sal",
+        "2 galletas de arroz + 1 cda mermelada o manjar sin azúcar",
+        "1 barrita de proteína",
+        "1 manzana verde + 1 cda mantequilla de maní, almendras o avellanas",
+        "120 g flan o sémola con leche descremada y endulzante",
+        "1 yogurt + 200 g berries",
+        "1½ taza de palomitas sin azúcar",
+        "1 panqueque de avena + 1 cdta manjar o mermelada sin azúcar"
+      ] },
+      { titulo: "Almuerzo", elegir: true, numerada: true, opciones: [
+        "Carne magra: 240 g pollo o pavo (crudo) + ¾ taza arroz integral (100 g) + 3 porc. verduras + 1 cdta aceite de oliva",
+        "Legumbres: 2 hamburguesas de legumbres o 1½ taza lentejas + 1 huevo + ¾ taza quinoa (100 g) + 3 porc. verduras + 1 cdta aceite",
+        "Pescado: 240 g pescado + ¾ taza cuscús (100 g) + 3 porc. verduras + 1 cdta aceite",
+        "Vacuno: 160 g vacuno magro + 2 huevos + ¾ taza fideos integrales (100 g) + 2½ porc. verduras + 1 cdta aceite"
+      ] },
+      { titulo: "Cena", elegir: true, numerada: true, opciones: [
+        "6 albóndigas pequeñas (carne molida 4%) + ¾ taza fideos integrales + 2 porc. verduras + 1 cdta aceite",
+        "2 hamburguesas de jurel con sofrito + 2 papas medianas + 2 porc. verduras + 1 cdta aceite",
+        "1 bowl crema de legumbres + ½ marraqueta integral tostada + 2 porc. verduras + 1 cdta aceite",
+        "240 g pechuga de pollo + 1 taza choclo + 2 porc. verduras + 1 cdta aceite"
+      ], nota: "Cortes magros: vacuno lomo liso, filete, posta negra/rosada, pollo ganso · cerdo filete, posta, pulpa, lomo centro." },
+      { titulo: "Hidratación, suplementos y entreno", elegir: false, numerada: false, opciones: [
+        "Agua: 2,4–3 L al día como mínimo; 500 ml extra después de entrenar.",
+        "Omega 3 (800 EPA / 400 DHA): 2 cápsulas con las comidas.",
+        "Magnesio bisglicinato (200–300 mg): 1 cápsula 1 hora antes de dormir.",
+        "Cúrcuma + jengibre + pimienta (500 mg): 1 cápsula en la mañana, antes del desayuno.",
+        "Post entreno (no puede faltar): proteína de alto valor biológico + carbohidratos complejos.",
+        "Pre entreno: opcional si el objetivo es composición corporal; si comes, carbohidratos simples y poca fibra o grasa."
+      ] }
+    ]
+  };
+
+  function planNutricionista() { return JSON.parse(JSON.stringify(PLAN)); }
+
+  // El peso del InBody se agrega una sola vez a la lista de pesos (marca weightsSeeded
+  // en el perfil, como hacía la web), así borrarlo después no lo hace volver.
+  // Devuelve null si no hay nada que cambiar.
+  function sembrarPesoInBody(pesos, perfil) {
+    if (perfil.weightsSeeded) return null;
+    const ib = PLAN.inbody;
+    const nuevos = pesos.some(w => w.fecha === ib.fecha) ? pesos.slice()
+      : pesos.concat([{ id: "inbody-" + ib.fecha, fecha: ib.fecha, kg: ib.peso, nota: "InBody" }]);
+    return { weights: nuevos, profile: Object.assign({}, perfil, { weightsSeeded: true }) };
+  }
+
   /* ---------- Respaldo ---------- */
 
   // El respaldo JSON es la forma de mover los datos entre copias (web, artifact,
@@ -271,5 +382,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, GRAMOS_MAX };
 });

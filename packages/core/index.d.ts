@@ -66,6 +66,8 @@ export interface Perfil {
   metaCarb?: number;
   metaGrasa?: number;
   pautaVer?: number;
+  /** El peso del InBody ya se agregó a la lista de pesos (una sola vez). */
+  weightsSeeded?: boolean;
 }
 
 export interface Metas {
@@ -127,3 +129,20 @@ export interface Respaldo extends DatosApp { version: 2; exportado: string; }
 export function armarRespaldo(estado: DatosApp, exportado: string): Respaldo;
 /** menus: null significa "el respaldo no traía menús: dejar los que había". */
 export function leerRespaldo(entrada: string | unknown): Resultado<Omit<DatosApp, "menus"> & { menus: MenuGuardado[] | null }>;
+/** Anota un peso; un día tiene un solo peso a mano (los que traen nota se mantienen). */
+export function registrarPeso(pesos: Peso[], entrada: { fecha: string; kg: number | string }, ctx: { id: string }): Resultado<Peso[]>;
+/** Avance desde el peso de partida hacia el objetivo. null si no hay pesos. */
+export function progresoPeso(pesos: Peso[], partida: number, objetivo: number): { actual: Peso; bajado: number; falta: number; pct: number; ordenados: Peso[] } | null;
+
+export interface IndicadorInBody { valor: number; ref: string; alto: boolean; }
+export interface InBody {
+  fecha: string; peso: number; objetivo: number; grasaPct: number; grasaKg: number; musculo: number;
+  objetivoNota: string; imc: number; visceral: IndicadorInBody; cinturaCadera: IndicadorInBody;
+  troncoKg: number; troncoPct: number; tmb: number; puntaje: number;
+}
+export interface TiempoComida { titulo: string; elegir: boolean; numerada: boolean; opciones: string[]; nota?: string; }
+export interface PlanNutricionista { inbody: InBody; nota: string; comidas: TiempoComida[]; }
+/** El InBody y la pauta de la nutricionista (datos, no cálculo). Copia nueva en cada llamada. */
+export function planNutricionista(): PlanNutricionista;
+/** Agrega el peso del InBody una sola vez. null si ya se hizo. */
+export function sembrarPesoInBody(pesos: Peso[], perfil: Perfil): { weights: Peso[]; profile: Perfil } | null;

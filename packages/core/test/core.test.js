@@ -233,3 +233,68 @@ test("un respaldo informa los registros huérfanos", () => {
   const r = C.leerRespaldo({ foods: alimentos, log: logViejo });
   assert.equal(r.advertencias.length, 1);
 });
+
+/* ---------- Peso ---------- */
+
+// La cuenta que hacía la web antes de pasar al core (renderWeights / wAdd).
+function webViejaAgregar(weights, fecha, kg, id) {
+  if (!kg || kg < 30 || kg > 250) return null;
+  const w = weights.filter(x => x.fecha !== fecha || x.nota);
+  w.push({ id, fecha, kg });
+  return w;
+}
+function webViejaProgreso(weights, start, target) {
+  const ws = [...weights].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const last = ws[0];
+  if (!last) return null;
+  const bajado = start - last.kg, falta = last.kg - target;
+  return { last, bajado, falta, pct: Math.max(0, Math.min(100, bajado / (start - target) * 100)), ws };
+}
+
+test("replay: registrarPeso y progresoPeso dan lo mismo que la web vieja", () => {
+  const casos = [
+    [[], "2026-12-14", 73.2],
+    [[{ id: "ib", fecha: "2026-12-07", kg: 73.7, nota: "InBody" }], "2026-12-07", 73.5], // el del InBody se mantiene
+    [[{ id: "a", fecha: "2026-12-14", kg: 73.2 }], "2026-12-14", 72.9],                     // mismo día: reemplaza
+    [[{ id: "a", fecha: "2026-12-14", kg: 73.2 }, { id: "b", fecha: "2026-12-21", kg: 72.4 }], "2026-12-10", 74.1],
+    [[], "2026-12-14", 66.5],                                                                // pasado de la meta
+    [[], "2026-12-14", 29], [[], "2026-12-14", 251], [[], "2026-12-14", 0]                   // inválidos
+  ];
+  for (const [pesos, fecha, kg] of casos) {
+    const vieja = webViejaAgregar(pesos, fecha, kg, "nuevo");
+    const r = C.registrarPeso(pesos, { fecha, kg }, { id: "nuevo" });
+    assert.equal(r.ok, vieja !== null, `${fecha} ${kg}`);
+    if (!vieja) { assert.deepEqual(r.errores, ["Ingresa un peso válido"]); continue; }
+    assert.deepEqual(r.valor, vieja);
+    const pv = webViejaProgreso(vieja, 73.7, 68), pn = C.progresoPeso(r.valor, 73.7, 68);
+    assert.deepEqual({ actual: pn.actual, bajado: pn.bajado, falta: pn.falta, pct: pn.pct, ordenados: pn.ordenados },
+      { actual: pv.last, bajado: pv.bajado, falta: pv.falta, pct: pv.pct, ordenados: pv.ws });
+  }
+  assert.equal(C.progresoPeso([], 73.7, 68), null);
+});
+
+test("registrarPeso no toca la lista que recibe y rechaza una fecha mala", () => {
+  const pesos = [{ id: "a", fecha: "2026-12-14", kg: 73.2 }];
+  C.registrarPeso(pesos, { fecha: "2026-12-14", kg: 72 }, { id: "b" });
+  assert.deepEqual(pesos, [{ id: "a", fecha: "2026-12-14", kg: 73.2 }]);
+  assert.deepEqual(C.registrarPeso([], { fecha: "14/12", kg: 72 }, { id: "b" }).errores, ["Fecha no válida"]);
+});
+
+test("el peso del InBody se siembra una sola vez, igual que la web vieja", () => {
+  const perfil = C.perfilInicial();
+  const s = C.sembrarPesoInBody([], perfil);
+  assert.deepEqual(s.weights, [{ id: "inbody-2026-12-07", fecha: "2026-12-07", kg: 73.7, nota: "InBody" }]);
+  assert.equal(s.profile.weightsSeeded, true);
+  assert.equal(perfil.weightsSeeded, undefined);
+  // Si ya había un peso ese día no se duplica; si ya se sembró (y se borró) no vuelve.
+  assert.equal(C.sembrarPesoInBody([{ id: "x", fecha: "2026-12-07", kg: 74 }], perfil).weights.length, 1);
+  assert.equal(C.sembrarPesoInBody([], s.profile), null);
+});
+
+test("el plan de la nutricionista sale como copia", () => {
+  const p = C.planNutricionista();
+  assert.equal(p.inbody.peso, 73.7);
+  assert.deepEqual(p.comidas.map(c => c.opciones.length), [17, 11, 4, 4, 6]);
+  p.comidas[0].opciones.length = 0;
+  assert.equal(C.planNutricionista().comidas[0].opciones.length, 17);
+});

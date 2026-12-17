@@ -394,7 +394,7 @@ const KEYS = { profile:"nt_profile", foods:"nt_foods", log:"nt_log", weights:"nt
 const DEFAULT_PROFILE = window.NTCore.perfilInicial();
 // Metas de la pauta de la nutricionista e InBody del 7 dic 2026.
 const PAUTA = { metaKcal:2000, metaProt:135, metaCarb:235, metaGrasa:65 };
-const INBODY = { fecha:"2026-12-07", peso:73.7, objetivo:68 };
+const INBODY = window.NTCore.planNutricionista().inbody;
 
 const DEFAULT_FOODS = window.NTCore.alimentosIniciales();
 
@@ -423,10 +423,8 @@ const state = {
     Object.assign(state.profile, PAUTA, { peso:INBODY.peso, estatura:169, modo:"pauta", pautaVer:1 });
     DEFAULT_FOODS.forEach(df => { if (!state.foods.some(f => f.id === df.id)) state.foods.push(clone(df)); });
   }
-  if (!state.profile.weightsSeeded){
-    if (!state.weights.some(w => w.fecha === INBODY.fecha)) state.weights.push({ id:"inbody-2026-12-07", fecha:INBODY.fecha, kg:INBODY.peso, nota:"InBody" });
-    state.profile.weightsSeeded = true;
-  }
+  const sem = window.NTCore.sembrarPesoInBody(state.weights, state.profile);
+  if (sem){ state.weights = sem.weights; state.profile = sem.profile; }
 })();
 // Fase 2: los registros antiguos se congelan una vez con los valores actuales
 // del alimento (lo mismo que la app mostraba). Desde aquí, editar un alimento
@@ -766,11 +764,11 @@ $("entries").addEventListener("click", e => {
 /* ===================== Peso ===================== */
 $("wDate").value = todayISO();
 function renderWeights(){
-  const ws = [...state.weights].sort((a,b) => b.fecha.localeCompare(a.fecha));
-  const last = ws[0], start = INBODY.peso, target = INBODY.objetivo;
-  if (last){
-    const bajado = start - last.kg, falta = last.kg - target;
-    const pct = Math.max(0, Math.min(100, bajado/(start-target)*100));
+  // La cuenta es del core (Core.progresoPeso), la misma que usa la app móvil.
+  const pr = Core.progresoPeso(state.weights, INBODY.peso, INBODY.objetivo);
+  const ws = pr ? pr.ordenados : [], target = INBODY.objetivo;
+  if (pr){
+    const last = pr.actual, bajado = pr.bajado, falta = pr.falta, pct = pr.pct;
     $("wProgress").innerHTML = `<div class="stat"><span>Actual</span><span><b>${fmt(last.kg,1)}</b> <span class="muted">→ meta ${fmt(target,1)} kg</span></span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="muted small" style="margin-bottom:10px">${bajado>0?`Llevas <b style="color:var(--ink)">−${fmt(bajado,1)} kg</b> desde el InBody · `:""}${falta>0?`faltan ${fmt(falta,1)} kg`:"¡Meta alcanzada!"}</div>`;
@@ -780,10 +778,9 @@ function renderWeights(){
     <button class="icon danger" data-wrm="${esc(w.id)}" aria-label="Borrar">✕</button></li>`).join("");
 }
 $("wAdd").addEventListener("click", () => {
-  const kg = num($("wKg").value), fecha = $("wDate").value || todayISO();
-  if (!kg || kg < 30 || kg > 250) return toast("Ingresa un peso válido");
-  state.weights = state.weights.filter(w => w.fecha !== fecha || w.nota);
-  state.weights.push({ id: uid(), fecha, kg });
+  const r = Core.registrarPeso(state.weights, { fecha: $("wDate").value || todayISO(), kg: num($("wKg").value) }, { id: uid() });
+  if (!r.ok) return toast(r.errores[0]);
+  state.weights = r.valor;
   save(KEYS.weights, state.weights); $("wKg").value = ""; renderWeights(); toast("Peso guardado");
 });
 $("wList").addEventListener("click", e => {

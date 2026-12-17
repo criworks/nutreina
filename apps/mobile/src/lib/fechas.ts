@@ -11,3 +11,7 @@ export function fechaCorta(iso: string) {
   const [, m = 1, d = 1] = iso.split("-").map(Number);
   return `${d} ${(MESES[m - 1] ?? "").slice(0, 3)}`;
 }
+
+export function fechaConAnio(iso: string) {
+  return `${fechaCorta(iso)} ${iso.slice(0, 4)}`;
+}

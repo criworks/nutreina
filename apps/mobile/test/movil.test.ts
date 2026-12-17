@@ -37,6 +37,7 @@ test("solo el store escribe en el teléfono, y las comidas entran por Core.regis
   assert.match(store, /Core\.armarRespaldo\(/);
   assert.match(store, /Core\.editarRegistro\(/);
   assert.match(store, /Core\.validarMenu\(/);
+  assert.match(store, /Core\.registrarPeso\(/);
 });
 
 test("el respaldo se lee con el core, no con un parser propio", () => {
