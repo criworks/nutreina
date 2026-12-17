@@ -116,8 +116,11 @@ login, salvo que la persona decida otra cosa.
 - Armar el plato (hecho): mismo borrador `nt_plato` que la web, que no va al respaldo.
   Agregar al plato valida con `registrarComida()`; "Anotar plato" registra cada alimento
   por ahí y deja en el plato lo que no se pudo anotar.
+- Editar (hecho): en Hoy se navega entre días (‹ fecha ›) y cada registro tiene
+  "Editar", que corrige de a uno por `Core.editarRegistro()` (gramos, fecha, estado y
+  valores por 100 g de ese registro) y marca "editado".
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →
-  editar, menús, Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
+  editar (hecho) → menús, Plan, alimentos, de a una por PR. Lo que la móvil todavía no tiene (plato,
   menús, peso, perfil, alimentos propios) se mantiene al importar y vuelve a salir al
   exportar, así que se puede ir y volver entre web y teléfono sin perder nada.
 

@@ -11,3 +11,10 @@ export function hoyISO(ahora: Date = new Date()): string {
 export function nuevoId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
+
+/** Corre una fecha YYYY-MM-DD n días (negativo = hacia atrás). Igual que la web. */
+export function correrFecha(iso: string, dias: number): string {
+  const d = new Date(iso + "T12:00:00");
+  d.setDate(d.getDate() + dias);
+  return hoyISO(d);
+}

@@ -3,19 +3,25 @@ import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import * as Core from "@nutreina/core";
 import type { Alimento, EntradaComida, ItemPlato } from "@nutreina/core";
-import { agregarAlPlato, anotarComida, anotarPlato, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
+import { agregarAlPlato, anotarComida, anotarPlato, editarRegistro, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
 import type { ItemPlatoGuardado } from "../../datos/almacen";
-import { hoyISO } from "../../datos/entorno";
+import { correrFecha, hoyISO } from "../../datos/entorno";
 
 export interface ItemPlatoVista { guardado: ItemPlatoGuardado; alimento: Alimento | null; }
 
 export function useDia() {
   const { fase, datos } = useDatos();
-  const [fecha, setFecha] = useState(hoyISO);
+  const [hoy, setHoy] = useState(hoyISO);
+  const [fecha, setFecha] = useState(hoy);
 
   useEffect(() => {
-    // Si la app queda abierta y pasa la medianoche, "hoy" se actualiza al volver.
-    const sub = AppState.addEventListener("change", s => { if (s === "active") setFecha(hoyISO()); });
+    // Si la app queda abierta y pasa la medianoche, "hoy" se actualiza al volver,
+    // y si se estaba mirando el día de hoy, se pasa al nuevo.
+    const sub = AppState.addEventListener("change", s => {
+      if (s !== "active") return;
+      const nuevo = hoyISO();
+      setHoy(viejo => { setFecha(f => (f === viejo ? nuevo : f)); return nuevo; });
+    });
     return () => sub.remove();
   }, []);
 
@@ -38,10 +44,14 @@ export function useDia() {
     cargando: fase === "cargando",
     error: fase === "error" ? "No se pudieron leer los datos del teléfono" : null,
     fecha,
+    esHoy: fecha === hoy,
+    irA: (dias: number) => setFecha(f => correrFecha(f, dias)),
+    irAHoy: () => setFecha(hoy),
     alimentos: datos?.foods ?? [],
     ...derivado,
     anotar: (entrada: Omit<EntradaComida, "fecha">) => anotarComida({ ...entrada, fecha }),
     quitar: quitarRegistro,
+    editar: editarRegistro,
     alPlato: (entrada: Omit<EntradaComida, "fecha">) => agregarAlPlato({ ...entrada, fecha }),
     quitarDelPlato,
     vaciarPlato,

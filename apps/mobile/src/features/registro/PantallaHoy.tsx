@@ -2,14 +2,17 @@
 // porción frente a lo que queda del día; después se anota. La app informa, no impide:
 // pasarse de la meta se muestra en color, nunca bloquea.
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Core from "@nutreina/core";
 import type { Alimento, Estado, Metas, Simulacion, Totales } from "@nutreina/core";
-import { font, radius, size, space } from "@nutreina/tokens";
+import { font } from "@nutreina/tokens";
 import { useTema, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
 import { useDia, type ItemPlatoVista } from "./useDia";
+import { estilos, type E } from "./estilos";
+import { fechaLarga } from "./fechas";
+import { EditarRegistro } from "./EditarRegistro";
 
 export function PantallaHoy() {
   const t = useTema();
@@ -21,6 +24,8 @@ export function PantallaHoy() {
   const [gramosTxt, setGramosTxt] = useState("");
   const [estado, setEstado] = useState<Estado>("cocido");
   const [aviso, setAviso] = useState<{ texto: string; tipo: "ok" | "warn" } | null>(null);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [avisoLista, setAvisoLista] = useState<{ texto: string; tipo: "ok" | "warn" } | null>(null);
 
   const gramos = numero(gramosTxt);
   const opciones = useMemo(() => {
@@ -70,8 +75,21 @@ export function PantallaHoy() {
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
-        <Text style={e.titulo}>Hoy</Text>
-        <Text style={e.secundario}>{fechaLarga(dia.fecha)}</Text>
+        <Text style={e.titulo}>{dia.esHoy ? "Hoy" : mayuscula(fechaLarga(dia.fecha))}</Text>
+        <View style={e.barraFecha}>
+          <Pressable onPress={() => { dia.irA(-1); setEditando(null); setAvisoLista(null); }} style={e.chico} accessibilityLabel="Día anterior">
+            <Text style={e.texto}>‹</Text>
+          </Pressable>
+          <Text style={e.fechaTexto}>{fechaLarga(dia.fecha)}</Text>
+          {!dia.esHoy && (
+            <Pressable onPress={() => { dia.irAHoy(); setEditando(null); setAvisoLista(null); }} style={e.chico}>
+              <Text style={e.texto}>Hoy</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => { dia.irA(1); setEditando(null); setAvisoLista(null); }} style={e.chico} accessibilityLabel="Día siguiente">
+            <Text style={e.texto}>›</Text>
+          </Pressable>
+        </View>
 
         <View style={e.tarjeta}>
           <Resumen metas={dia.metas} totales={dia.totales} e={e} c={t.c} />
@@ -140,21 +158,43 @@ export function PantallaHoy() {
         )}
 
         <View style={e.tarjeta}>
-          <Text style={e.subtitulo}>Lo anotado hoy</Text>
+          <Text style={e.subtitulo}>{dia.esHoy ? "Lo anotado hoy" : "Lo anotado ese día"}</Text>
+          {avisoLista && <Text style={[e.aviso, e.espacioAbajo, { color: avisoLista.tipo === "warn" ? t.c.warn : t.c.accent }]}>{avisoLista.texto}</Text>}
           {dia.registros.length === 0 && <Text style={e.vacio}>Nada registrado este día.</Text>}
           {dia.registros.map((r, i) => {
             const n = Core.nutrientesRegistro(r);
+            const editado = (r.corregidos ?? []).length > 0;
+            const gramosTexto = r.estado === "crudo" && n ? `${fmt(r.gramos)} g crudo (${fmt(n.g)} g cocido)` : `${fmt(r.gramos)} g`;
+            const alimento = r.alimento;
             return (
-              <View key={r.id} style={[e.registro, i > 0 && e.separador]}>
-                <View style={e.info}>
-                  <Text style={[e.texto, e.negrita]}>{r.alimento?.nombre ?? r.foodId}</Text>
-                  <Text style={e.secundario}>
-                    {fmt(r.gramos)} g {r.estado} · {n ? `${fmt(n.kcal)} kcal · P ${fmt(n.prot, 1)}` : "sin datos"}
-                  </Text>
+              <View key={r.id} style={i > 0 && e.separador}>
+                <View style={e.registro}>
+                  <View style={e.info}>
+                    <Text style={[e.texto, e.negrita]}>
+                      {alimento?.nombre ?? r.foodId}{editado ? "  " : ""}{editado && <Text style={e.marca}> editado </Text>}
+                    </Text>
+                    <Text style={e.secundario}>
+                      {n ? `${gramosTexto} · ${fmt(n.kcal)} kcal · P ${fmt(n.prot, 1)}` : `${fmt(r.gramos)} g · alimento borrado antes de guardar sus valores`}
+                    </Text>
+                  </View>
+                  <View style={e.botonesRegistro}>
+                    {alimento && (
+                      <Pressable onPress={() => { setEditando(editando === r.id ? null : r.id); setAvisoLista(null); }} style={e.chico}>
+                        <Text style={e.secundario}>Editar</Text>
+                      </Pressable>
+                    )}
+                    <Pressable onPress={() => dia.quitar(r.id)} style={e.chico} accessibilityLabel={`Quitar ${alimento?.nombre ?? ""}`}>
+                      <Text style={[e.secundario, { color: t.c.warn }]}>Quitar</Text>
+                    </Pressable>
+                  </View>
                 </View>
-                <Pressable onPress={() => dia.quitar(r.id)} style={e.chico} accessibilityLabel={`Quitar ${r.alimento?.nombre ?? ""}`}>
-                  <Text style={[e.secundario, { color: t.c.warn }]}>Quitar</Text>
-                </Pressable>
+                {editando === r.id && alimento && (
+                  <EditarRegistro
+                    registro={{ ...r, alimento }} e={e} c={t.c}
+                    onGuardar={cambios => dia.editar(r.id, cambios)}
+                    onCerrar={a => { setEditando(null); setAvisoLista(a ?? null); }}
+                  />
+                )}
               </View>
             );
           })}
@@ -164,7 +204,6 @@ export function PantallaHoy() {
   );
 }
 
-type E = ReturnType<typeof estilos>;
 
 function Resumen({ metas, totales, e, c }: { metas: Metas; totales: Totales; e: E; c: Colores }) {
   return (
@@ -283,59 +322,7 @@ function Plato(p: { plato: ItemPlatoVista[]; s: Simulacion; pauta: boolean; onQu
   );
 }
 
+const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const normalizar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
-const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-function fechaLarga(iso: string) {
-  const [a = 0, m = 1, d = 1] = iso.split("-").map(Number);
-  const dia = new Date(a, m - 1, d).getDay();
-  return `${DIAS[dia] ?? ""} ${d} de ${MESES[m - 1] ?? ""}`;
-}
 
-function estilos(c: Colores) {
-  // Medidas desde los tokens: nada de números sueltos en la pantalla.
-  const texto = { color: c.ink, fontSize: font.size.body, lineHeight: font.size.body * font.lineHeight };
-  return StyleSheet.create({
-    pantalla: { flex: 1, backgroundColor: c.bg },
-    contenido: { padding: space.page, paddingBottom: space.page * 2, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    titulo: { color: c.ink, fontSize: font.size.title, fontWeight: font.weight.bold },
-    subtitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.bold, marginBottom: space.lg },
-    texto,
-    negrita: { fontWeight: font.weight.semibold },
-    secundario: { color: c.muted, fontSize: font.size.small },
-    etiqueta: { color: c.muted, fontSize: font.size.small, marginBottom: space.xs },
-    tarjeta: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card, padding: space.xxl, marginTop: space.xl },
-    campo: {
-      ...texto, backgroundColor: c.bg, borderColor: c.line, borderWidth: 1, borderRadius: radius.control,
-      minHeight: size.control, paddingHorizontal: space.xl, marginBottom: space.lg
-    },
-    opcion: { paddingVertical: space.md, borderBottomColor: c.line, borderBottomWidth: 1, marginBottom: space.xs },
-    fila: { flexDirection: "row", gap: space.lg },
-    filaEntre: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: space.sm },
-    mitad: { flex: 1 },
-    segmento: { flexDirection: "row", borderColor: c.line, borderWidth: 1, borderRadius: radius.control, overflow: "hidden", minHeight: size.control },
-    segBoton: { flex: 1, alignItems: "center", justifyContent: "center" },
-    segOn: { backgroundColor: c.accent },
-    segOnTexto: { color: c.accentInk, fontWeight: font.weight.semibold },
-    vista: { backgroundColor: c.bg, borderRadius: radius.control, paddingVertical: space.lg, paddingHorizontal: space.xl, marginBottom: space.lg },
-    primario: { backgroundColor: c.accent, borderRadius: radius.control, minHeight: size.control, alignItems: "center", justifyContent: "center" },
-    presionado: { opacity: 0.85 },
-    secundarioBoton: {
-      borderColor: c.line, borderWidth: 1, borderRadius: radius.control, minHeight: size.control,
-      alignItems: "center", justifyContent: "center"
-    },
-    espacioArriba: { marginTop: space.lg },
-    primarioTexto: { color: c.accentInk, fontSize: font.size.body, fontWeight: font.weight.semibold },
-    despues: { marginTop: space.xs },
-    aviso: { fontSize: font.size.small, marginTop: space.md, textAlign: "center" },
-    barraBloque: { marginBottom: space.lg },
-    pista: { height: size.barHeight, backgroundColor: c.track, borderRadius: radius.pill, overflow: "hidden", marginBottom: space.xs },
-    relleno: { height: "100%", borderRadius: radius.pill },
-    vacio: { color: c.muted, textAlign: "center", paddingVertical: space.xxl, fontSize: font.size.small },
-    registro: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
-    separador: { borderTopColor: c.line, borderTopWidth: 1 },
-    info: { flex: 1, minWidth: 0 },
-    chico: { minHeight: size.iconButton, paddingHorizontal: space.lg, justifyContent: "center", borderColor: c.line, borderWidth: 1, borderRadius: radius.control }
-  });
-}
