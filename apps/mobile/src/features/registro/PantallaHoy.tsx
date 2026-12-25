@@ -46,8 +46,8 @@ export function PantallaHoy() {
           e={e} c={t.c}
         />
       </ScrollView>
-      <BotonAnotar alimentos={dia.alimentos} menus={dia.menus} onAnotar={dia.anotar} onAnotarMenu={dia.anotarMenu}
-        onAviso={a => { setAbierto(null); setAvisoLista(a); }} e={e} c={t.c} />
+      <BotonAnotar alimentos={dia.alimentos} menus={dia.menus ?? []} onAnotarAlimentos={dia.anotarAlimentos} onAnotarMenus={dia.anotarMenus}
+        onAviso={a => { setAbierto(null); setAvisoLista(a); }} c={t.c} />
     </SafeAreaView>
   );
 }

@@ -3,13 +3,18 @@ import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import * as Core from "@nutreina/core";
 import type { Alimento, EntradaComida, ItemPlato } from "@nutreina/core";
-import { agregarAlPlato, anotarComida, anotarMenu, anotarPlato, borrarMenu, cargarMenu, editarRegistro, guardarMenu, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
+import { agregarAlPlato, anotarAlimentos, anotarComida, anotarMenus, anotarPlato, borrarMenu, cargarMenu, editarRegistro, guardarMenu, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
 import type { ItemPlatoGuardado } from "../../datos/almacen";
 import { correrFecha, hoyISO } from "../../datos/entorno";
 
 export interface ItemPlatoVista { guardado: ItemPlatoGuardado; alimento: Alimento | null; }
 /** Un menú con lo que aporta hoy, calculado con los valores actuales de sus alimentos. */
-export interface MenuVista { id: string; nombre: string; items: number; kcal: number; prot: number; faltan: number; }
+export interface Aporte { gramos: number; kcal: number; prot: number; carb: number; grasa: number; }
+/** Un menú con lo que aporta hoy, calculado con los valores actuales de sus alimentos. */
+export interface MenuVista extends Aporte {
+  id: string; nombre: string; items: number; faltan: number;
+  detalle: (Aporte & { nombre: string })[];
+}
 
 export function useDia() {
   const { fase, datos } = useDatos();
@@ -36,9 +41,12 @@ export function useDia() {
     const menus: MenuVista[] = [...datos.menus].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(m => {
       const items = m.items.flatMap(it => { const a = porId.get(it.foodId); return a ? [{ alimento: a, gramos: it.gramos, estado: it.estado }] : []; });
       // La misma cuenta que al cargarlo al plato: Core.nutrientes con los valores actuales.
-      const n = items.map(it => Core.nutrientes(it.alimento, it.gramos, it.estado));
-      const suma = (k: "kcal" | "prot") => n.reduce((t, x) => t + x[k], 0);
-      return { id: m.id, nombre: m.nombre, items: items.length, kcal: suma("kcal"), prot: suma("prot"), faltan: m.items.length - items.length };
+      const detalle = items.map(it => ({ nombre: it.alimento.nombre, gramos: it.gramos, ...Core.nutrientes(it.alimento, it.gramos, it.estado) }));
+      const suma = (k: keyof Aporte) => detalle.reduce((t, x) => t + x[k], 0);
+      return {
+        id: m.id, nombre: m.nombre, items: items.length, faltan: m.items.length - items.length, detalle,
+        gramos: suma("gramos"), kcal: suma("kcal"), prot: suma("prot"), carb: suma("carb"), grasa: suma("grasa")
+      };
     });
     return {
       menus,
@@ -67,7 +75,8 @@ export function useDia() {
     quitarDelPlato,
     vaciarPlato,
     anotarPlato: () => anotarPlato(fecha),
-    anotarMenu: (id: string) => anotarMenu(id, fecha),
+    anotarAlimentos: (entradas: Omit<EntradaComida, "fecha">[]) => anotarAlimentos(entradas.map(en => ({ ...en, fecha }))),
+    anotarMenus: (ids: string[]) => anotarMenus(ids, fecha),
     guardarMenu,
     cargarMenu,
     borrarMenu

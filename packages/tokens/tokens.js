@@ -24,7 +24,8 @@ const paleta = {
   // Del diseño de Figma de la app móvil (2026-12-25).
   coral500: "#fa7660",
   niebla100: "#eceeef", niebla150: "#e8edf2",
-  pizarra900: "#27272b", pizarra600: "#616870", pizarra400: "#8e939a"
+  pizarra900: "#27272b", pizarra600: "#616870", pizarra400: "#8e939a",
+  tinta950: "#111217", negro: "#000000"
 };
 
 // Capa semántica, por tema. Las dos listas tienen exactamente las mismas claves.
@@ -60,8 +61,8 @@ const color = {
 };
 
 // Medidas en píxeles (en React Native son puntos).
-const radius = { card: 14, control: 10, item: 8, chip: 6, pill: 99 };
-const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, page: 16, bar: 24, section: 32 };
+const radius = { card: 14, control: 10, item: 8, chip: 6, sheet: 30, pill: 99 };
+const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, page: 16, bar: 24, sheet: 30, section: 32 };
 const size = {
   control: 46,      // alto mínimo de campos y botones: se toca con el pulgar
   iconButton: 38,
@@ -88,7 +89,7 @@ const font = {
 
 // La app móvil usa su propia capa, con la paleta del diseño de Figma en claro. La web
 // sigue con "color" (no cambia). El oscuro de la móvil es el de siempre hasta que se
-// diseñe. Mismas claves que "color", más dos que el diseño necesita.
+// diseñe. Mismas claves que "color", más las que el diseño necesita.
 const colorMovil = {
   light: {
     bg: paleta.niebla100,      // fondo de la pantalla
@@ -104,9 +105,10 @@ const colorMovil = {
     carb: paleta.coral500,
     fat: paleta.coral500,
     warn: paleta.naranja600,   // lo que sobra (informa, no impide)
-    track: paleta.niebla100    // fondo de barras y del anillo
+    track: paleta.niebla100,   // fondo de barras y del anillo
+    scrim: paleta.tinta950     // velo detrás de una hoja (se usa con opacidad)
   },
-  dark: Object.assign({}, color.dark, { icon: paleta.gris400, chip: paleta.carbon800 })
+  dark: Object.assign({}, color.dark, { icon: paleta.gris400, chip: paleta.carbon800, scrim: paleta.negro })
 };
 
 module.exports = { paleta, color, colorMovil, radius, space, size, font };

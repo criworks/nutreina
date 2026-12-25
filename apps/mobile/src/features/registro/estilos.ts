@@ -148,9 +148,46 @@ export function estilosBoton(c: Colores) {
       alignItems: "center", justifyContent: "center"
     },
     presionado: { opacity: 0.85 },
-    hoja: { flex: 1, padding: space.page, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    cabecera: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.xl },
+    // Hoja de Alimentos / Platos (diseño de Figma): sube sobre un velo oscuro.
+    fondoHoja: { flex: 1, justifyContent: "flex-end" },
+    velo2: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.scrim, opacity: 0.6 },
+    hoja: {
+      flex: 1, backgroundColor: c.bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
+      paddingTop: space.sheet, paddingHorizontal: space.sheet, gap: space.page, overflow: "hidden",
+      width: "100%", maxWidth: size.maxWidth, alignSelf: "center"
+    },
+    cabecera: { flexDirection: "row", alignItems: "center", gap: space.md },
     titulo: { flex: 1, color: c.ink, fontSize: font.size.title, ...fuente.medium },
-    cerrar: { padding: space.md, borderRadius: radius.pill }
+    lupa: { padding: space.md, borderRadius: radius.pill },
+    busca: {
+      backgroundColor: c.card, borderRadius: radius.item, paddingHorizontal: space.xl, minHeight: size.control,
+      color: c.ink, fontSize: font.size.data, ...fuente.regular
+    },
+    lista: { flex: 1 },
+    listaContenido: { gap: space.md, paddingTop: space.page },
+    vacio: { color: c.muted, fontSize: font.size.data, ...fuente.regular, paddingVertical: space.xl },
+    fila: { padding: space.md, borderRadius: radius.item, gap: space.xs },
+    filaMarcada: { backgroundColor: c.card },
+    filaArriba: { flexDirection: "row", alignItems: "center", gap: space.md },
+    nombre: { flex: 1, color: c.ink, fontSize: font.size.data, ...fuente.bold },
+    etiquetas: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.md },
+    etiqueta: { color: c.muted, fontSize: font.size.caption, ...fuente.medium },
+    macro: { flexDirection: "row", alignItems: "center", gap: space.xxs },
+    letra: {
+      minWidth: size.chip, paddingHorizontal: space.xs, borderRadius: radius.chip, backgroundColor: c.card,
+      alignItems: "center", justifyContent: "center"
+    },
+    letraMarcada: { backgroundColor: c.chip },
+    letraTexto: { color: c.muted, fontSize: font.size.micro, ...fuente.medium },
+    hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
+    hijo: { gap: space.xs },
+    pie: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space.bar, gap: space.md },
+    error: { color: c.warn, fontSize: font.size.data, ...fuente.regular, textAlign: "center" },
+    agregar: {
+      backgroundColor: c.accent, borderRadius: radius.pill, paddingVertical: space.xl, paddingHorizontal: space.section,
+      alignItems: "center", justifyContent: "center"
+    },
+    apagado: { opacity: 0.5 },
+    agregarTexto: { color: c.accentInk, fontSize: font.size.data, ...fuente.medium }
   });
 }
