@@ -66,13 +66,15 @@ const size = {
   barThin: 6,       // barras finas de la card de métricas
   ring: 56,         // anillo de calorías
   ringStroke: 10,
-  chip: 16          // chip de letra (P, C, G): ancho; el alto lo da el texto
+  chip: 16,         // chip de letra (P, C, G): ancho; el alto lo da el texto
+  pill: 34,         // alto de botones píldora chicos ("Volver a hoy")
+  icon: 18          // íconos de los botones del encabezado
 };
 const font = {
   family: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
   lineHeight: 1.45,
   size: { micro: 10, caption: 12, small: 13.6, data: 14, body: 16, title: 18.4, stat: 21.6, hero: 36 },
-  weight: { regular: "400", semibold: "600", bold: "700" }
+  weight: { regular: "400", medium: "500", semibold: "600", bold: "700" }
 };
 
 module.exports = { paleta, color, radius, space, size, font };

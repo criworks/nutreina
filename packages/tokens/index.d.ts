@@ -6,10 +6,10 @@ export const paleta: Readonly<Record<string, string>>;
 export const color: Readonly<Record<Tema, Readonly<Record<ColorSemantico, string>>>>;
 export const radius: Readonly<{ card: number; control: number; chip: number; pill: number }>;
 export const space: Readonly<{ xxs: number; xs: number; sm: number; md: number; lg: number; xl: number; xxl: number; page: number; section: number }>;
-export const size: Readonly<{ control: number; iconButton: number; maxWidth: number; barHeight: number; barThin: number; ring: number; ringStroke: number; chip: number }>;
+export const size: Readonly<{ control: number; iconButton: number; maxWidth: number; barHeight: number; barThin: number; ring: number; ringStroke: number; chip: number; pill: number; icon: number }>;
 export const font: Readonly<{
   family: string;
   lineHeight: number;
   size: Readonly<{ micro: number; caption: number; small: number; data: number; body: number; title: number; stat: number; hero: number }>;
-  weight: Readonly<{ regular: "400"; semibold: "600"; bold: "700" }>;
+  weight: Readonly<{ regular: "400"; medium: "500"; semibold: "600"; bold: "700" }>;
 }>;

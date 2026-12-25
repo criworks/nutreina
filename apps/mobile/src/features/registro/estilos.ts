@@ -10,7 +10,6 @@ export function estilos(c: Colores) {
   return StyleSheet.create({
     pantalla: { flex: 1, backgroundColor: c.bg },
     contenido: { padding: space.page, paddingBottom: space.page * 2, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    titulo: { color: c.ink, fontSize: font.size.title, fontWeight: font.weight.bold },
     subtitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.bold, marginBottom: space.lg },
     texto,
     negrita: { fontWeight: font.weight.semibold },
@@ -44,8 +43,6 @@ export function estilos(c: Colores) {
     fechaEditor: { flex: 1, textAlign: "center" },
     rejilla: { flexDirection: "row", flexWrap: "wrap", columnGap: space.lg },
     celda: { flexGrow: 1, flexBasis: "40%" },
-    barraFecha: { flexDirection: "row", alignItems: "center", gap: space.md, marginTop: space.md },
-    fechaTexto: { flex: 1, textAlign: "center", color: c.ink, fontSize: font.size.body },
     marca: {
       color: c.muted, backgroundColor: c.track, fontSize: font.size.caption, borderRadius: radius.pill,
       paddingHorizontal: space.sm, overflow: "hidden"
@@ -94,5 +91,21 @@ export function estilosMetricas(c: Colores) {
     chipTexto: { color: c.muted, fontSize: font.size.micro, fontWeight: font.weight.semibold },
     pista: { height: size.barThin, backgroundColor: c.track, borderRadius: radius.pill, overflow: "hidden" },
     relleno: { height: "100%", borderRadius: radius.pill }
+  });
+}
+
+// Encabezado de Hoy (diseño de Figma).
+export function estilosEncabezado(c: Colores) {
+  return StyleSheet.create({
+    encabezado: { flexDirection: "row", alignItems: "center", gap: space.page, paddingTop: space.md },
+    dia: { flex: 1, color: c.ink, fontSize: font.size.title, fontWeight: font.weight.medium },
+    acciones: { flexDirection: "row", alignItems: "center", gap: space.md },
+    pildora: {
+      height: size.pill, paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: c.card,
+      alignItems: "center", justifyContent: "center"
+    },
+    pildoraTexto: { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium },
+    icono: { padding: space.md, borderRadius: radius.pill },
+    presionado: { opacity: 0.6 }
   });
 }
