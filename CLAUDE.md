@@ -129,7 +129,7 @@ login, salvo que la persona decida otra cosa.
   (prueba de replay contra la cuenta vieja). El peso del InBody se siembra una sola vez
   con `Core.sembrarPesoInBody()` (marca `weightsSeeded`), así borrarlo no lo hace volver.
 - Rediseño desde Figma (en curso, de a una pieza): la card de métricas de Hoy (`MetricasDia`)
-  ya sigue el diseño en estructura; colores y design system vienen después. Gráficos sin
+  y el encabezado (`EncabezadoDia`, con "Volver a hoy" en otro día) ya siguen el diseño en estructura; colores y design system vienen después. Gráficos sin
   librería: barras con `View` y el anillo con `react-native-svg` (viene en Expo Go).
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.

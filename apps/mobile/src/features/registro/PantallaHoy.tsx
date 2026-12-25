@@ -11,9 +11,9 @@ import { useTema, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
 import { useDia, type ItemPlatoVista, type MenuVista } from "./useDia";
 import { estilos, type E } from "./estilos";
-import { fechaLarga } from "../../lib/fechas";
 import { EditarRegistro } from "./EditarRegistro";
 import { MetricasDia } from "./MetricasDia";
+import { EncabezadoDia } from "./EncabezadoDia";
 
 export function PantallaHoy() {
   const t = useTema();
@@ -29,6 +29,8 @@ export function PantallaHoy() {
   const [avisoLista, setAvisoLista] = useState<{ texto: string; tipo: "ok" | "warn" } | null>(null);
 
   const gramos = numero(gramosTxt);
+  // Al cambiar de día se cierra lo que estaba abierto en la lista de ese día.
+  function cambiarDia(ir: () => void) { ir(); setEditando(null); setAvisoLista(null); }
   const opciones = useMemo(() => {
     const q = normalizar(busca);
     if (!q || (alimento && busca === alimento.nombre)) return [];
@@ -94,22 +96,12 @@ export function PantallaHoy() {
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
-        <Text style={e.titulo}>{dia.esHoy ? "Hoy" : mayuscula(fechaLarga(dia.fecha))}</Text>
-        <View style={e.barraFecha}>
-          <Pressable onPress={() => { dia.irA(-1); setEditando(null); setAvisoLista(null); }} style={e.chico} accessibilityLabel="Día anterior">
-            <Text style={e.texto}>‹</Text>
-          </Pressable>
-          <Text style={e.fechaTexto}>{fechaLarga(dia.fecha)}</Text>
-          {!dia.esHoy && (
-            <Pressable onPress={() => { dia.irAHoy(); setEditando(null); setAvisoLista(null); }} style={e.chico}>
-              <Text style={e.texto}>Hoy</Text>
-            </Pressable>
-          )}
-          <Pressable onPress={() => { dia.irA(1); setEditando(null); setAvisoLista(null); }} style={e.chico} accessibilityLabel="Día siguiente">
-            <Text style={e.texto}>›</Text>
-          </Pressable>
-        </View>
-
+        <EncabezadoDia
+          fecha={dia.fecha} esHoy={dia.esHoy} c={t.c}
+          onAnterior={() => cambiarDia(() => dia.irA(-1))}
+          onSiguiente={() => cambiarDia(() => dia.irA(1))}
+          onHoy={() => cambiarDia(dia.irAHoy)}
+        />
         <MetricasDia metas={dia.metas} totales={dia.totales} c={t.c} />
 
         <View style={e.tarjeta}>
@@ -343,7 +335,6 @@ function Menus(p: { menus: MenuVista[]; onCargar: (m: MenuVista) => void; onBorr
   );
 }
 
-const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const normalizar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 

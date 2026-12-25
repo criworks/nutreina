@@ -58,3 +58,9 @@ test("correr la fecha cruza meses y años", async () => {
   assert.equal(correrFecha("2026-12-31", 1), "2027-01-01");
   assert.equal(correrFecha("2026-03-01", -1), "2026-02-28");
 });
+
+test("título del día como en el diseño", async () => {
+  const { fechaTitulo } = await import("../src/lib/fechas.ts");
+  assert.equal(fechaTitulo("2026-12-20"), "Dom 20 dic");
+  assert.equal(fechaTitulo("2026-12-19"), "Sáb 19 dic");
+});
