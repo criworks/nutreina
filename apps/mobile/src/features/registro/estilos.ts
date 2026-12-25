@@ -56,13 +56,40 @@ export function estilos(c: Colores) {
     primarioTexto: { color: c.accentInk, fontSize: font.size.body, fontWeight: font.weight.semibold },
     despues: { marginTop: space.xs },
     aviso: { fontSize: font.size.small, marginTop: space.md, textAlign: "center" },
-    barraBloque: { marginBottom: space.lg },
-    pista: { height: size.barHeight, backgroundColor: c.track, borderRadius: radius.pill, overflow: "hidden", marginBottom: space.xs },
-    relleno: { height: "100%", borderRadius: radius.pill },
     vacio: { color: c.muted, textAlign: "center", paddingVertical: space.xxl, fontSize: font.size.small },
     registro: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
     separador: { borderTopColor: c.line, borderTopWidth: 1 },
     info: { flex: 1, minWidth: 0 },
     chico: { minHeight: size.iconButton, paddingHorizontal: space.lg, justifyContent: "center", borderColor: c.line, borderWidth: 1, borderRadius: radius.control }
+  });
+}
+
+// Card de métricas (diseño de Figma). Medidas del diseño, ya como tokens.
+export function estilosMetricas(c: Colores) {
+  const etiqueta = { color: c.muted, fontSize: font.size.caption };
+  return StyleSheet.create({
+    tarjeta: {
+      backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card,
+      padding: space.xl, marginTop: space.xl, gap: space.section
+    },
+    cabecera: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingRight: space.sm },
+    calorias: { gap: space.xs, flexShrink: 1 },
+    etiqueta,
+    cifra: { color: c.ink },
+    cifraGrande: { color: c.ink, fontSize: font.size.hero, fontWeight: font.weight.bold },
+    dato: { color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
+    meta: etiqueta,
+    macros: { flexDirection: "row", gap: space.section },
+    macro: { flex: 1, minWidth: 0, gap: space.md },
+    macroNatural: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
+    macroTexto: { gap: space.xs },
+    fila: { flexDirection: "row", alignItems: "center", gap: space.xs },
+    chip: {
+      minWidth: size.chip, paddingHorizontal: space.xs, borderRadius: radius.chip, backgroundColor: c.track,
+      alignItems: "center", justifyContent: "center"
+    },
+    chipTexto: { color: c.muted, fontSize: font.size.micro, fontWeight: font.weight.semibold },
+    pista: { height: size.barThin, backgroundColor: c.track, borderRadius: radius.pill, overflow: "hidden" },
+    relleno: { height: "100%", borderRadius: radius.pill }
   });
 }
