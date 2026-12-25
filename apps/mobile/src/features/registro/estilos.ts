@@ -79,11 +79,14 @@ export function estilosMetricas(c: Colores) {
     cifraGrande: { color: c.ink, fontSize: font.size.hero, fontWeight: font.weight.bold },
     dato: { color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
     meta: etiqueta,
-    macros: { flexDirection: "row", gap: space.section },
+    // Tres columnas iguales (flex 1, sin medir el texto): una columna de ancho natural
+    // se colapsaba en Android. Con 16 entre columnas "Carbohidratos" entra entero en un
+    // teléfono de ~400 de ancho; en uno más angosto la etiqueta se corta con "…".
+    macros: { flexDirection: "row", gap: space.page },
     macro: { flex: 1, minWidth: 0, gap: space.md },
-    macroNatural: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
     macroTexto: { gap: space.xs },
     fila: { flexDirection: "row", alignItems: "center", gap: space.xs },
+    etiquetaMacro: { ...etiqueta, flexShrink: 1 },
     chip: {
       minWidth: size.chip, paddingHorizontal: space.xs, borderRadius: radius.chip, backgroundColor: c.track,
       alignItems: "center", justifyContent: "center"
