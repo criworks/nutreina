@@ -46,11 +46,10 @@ export function MetricasDia({ metas, totales, c }: { metas: Metas; totales: Tota
         {macros.map(x => {
           const pasadoMacro = x.valor > x.meta && !x.sinExceso;
           return (
-            // Como en el diseño: "Carbohidratos" toma su ancho natural y las otras dos se reparten el resto.
-            <View key={x.letra} style={[m.macro, x.letra === "C" && m.macroNatural]}>
+            <View key={x.letra} style={m.macro}>
               <View style={m.macroTexto}>
                 <View style={m.fila}>
-                  <Text style={m.etiqueta} numberOfLines={1}>{x.nombre}</Text>
+                  <Text style={m.etiquetaMacro} numberOfLines={1}>{x.nombre}</Text>
                   <Letra letra={x.letra} m={m} />
                 </View>
                 <Text style={m.cifra} accessibilityLabel={`${x.nombre}: ${fmt(x.valor)} de ${fmt(x.meta)} gramos`}>
