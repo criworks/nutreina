@@ -4,10 +4,10 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEspacioBarra } from "../navegacion";
 import * as Core from "@nutreina/core";
 import type { Alimento, Estado, Simulacion } from "@nutreina/core";
-import { font } from "@nutreina/tokens";
-import { useTema, type Colores } from "../../tema";
+import { useTema, type Colores, fuente } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
 import { useDia, type ItemPlatoVista, type MenuVista } from "./useDia";
 import { estilos, type E } from "./estilos";
@@ -15,6 +15,7 @@ import { EncabezadoDia } from "./EncabezadoDia";
 
 export function PantallaRegistrar() {
   const t = useTema();
+  const espacioBarra = useEspacioBarra();
   const e = useMemo(() => estilos(t.c), [t.c]);
   const dia = useDia();
 
@@ -91,7 +92,7 @@ export function PantallaRegistrar() {
 
   return (
     <SafeAreaView style={e.pantalla} edges={["left", "right"]}>
-      <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[e.contenido, { paddingBottom: espacioBarra + t.space.page }]} keyboardShouldPersistTaps="handled">
         <EncabezadoDia
           fecha={dia.fecha} esHoy={dia.esHoy} c={t.c}
           onAnterior={() => cambiarDia(() => dia.irA(-1))}
@@ -199,8 +200,8 @@ function Quedaria({ r, pauta, c }: { r: Simulacion["restante"]; pauta: boolean; 
         <Text key={u}>
           {i > 0 ? " · " : ""}
           {(v as number) >= 0
-            ? <Text style={{ color: c.ink, fontWeight: font.weight.bold }}>{fmt(v)} {u}</Text>
-            : <Text style={{ color: c.warn, fontWeight: font.weight.bold }}>{fmt(-(v as number))} {u} de más</Text>}
+            ? <Text style={{ color: c.ink, ...fuente.bold }}>{fmt(v)} {u}</Text>
+            : <Text style={{ color: c.warn, ...fuente.bold }}>{fmt(-(v as number))} {u} de más</Text>}
         </Text>
       ))}
     </>

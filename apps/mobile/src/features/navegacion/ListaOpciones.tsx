@@ -6,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { font, radius, size, space } from "@nutreina/tokens";
-import { useTema, type Colores } from "../../tema";
+import { useTema, type Colores, fuente } from "../../tema";
+import { useEspacioBarra } from "./BarraPestanas";
 
 export interface Opcion { titulo: string; detalle: string; href: Href; }
 
@@ -14,9 +15,10 @@ export function ListaOpciones({ titulo, opciones }: { titulo: string; opciones: 
   const { c } = useTema();
   const e = useMemo(() => estilos(c), [c]);
   const router = useRouter();
+  const espacioBarra = useEspacioBarra();
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={e.contenido}>
+      <ScrollView contentContainerStyle={[e.contenido, { paddingBottom: espacioBarra + space.page }]}>
         <Text style={e.titulo} accessibilityRole="header">{titulo}</Text>
         <View style={e.lista}>
           {opciones.map((o, i) => (
@@ -39,13 +41,13 @@ function estilos(c: Colores) {
   return StyleSheet.create({
     pantalla: { flex: 1, backgroundColor: c.bg },
     contenido: { padding: space.page, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    titulo: { color: c.ink, fontSize: font.size.title, fontWeight: font.weight.medium, paddingTop: space.md },
+    titulo: { color: c.ink, fontSize: font.size.title, ...fuente.medium, paddingTop: space.md },
     lista: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card, marginTop: space.xl },
     opcion: { flexDirection: "row", alignItems: "center", gap: space.lg, minHeight: size.control, paddingVertical: space.xl, paddingHorizontal: space.xxl },
     separador: { borderTopColor: c.line, borderTopWidth: 1 },
     presionado: { opacity: 0.6 },
     textos: { flex: 1, gap: space.xxs },
-    opcionTitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.semibold },
-    detalle: { color: c.muted, fontSize: font.size.small }
+    opcionTitulo: { color: c.ink, fontSize: font.size.body, ...fuente.semibold },
+    detalle: { color: c.muted, ...fuente.regular, fontSize: font.size.small }
   });
 }

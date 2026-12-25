@@ -5,7 +5,7 @@
 // Todo pasa por Core.registrarComida (vía el store). Informa, no impide.
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import * as Core from "@nutreina/core";
@@ -33,13 +33,15 @@ export function BotonAnotar(p: {
   const b = useMemo(() => estilosBoton(p.c), [p.c]);
   const [abierto, setAbierto] = useState(false);
   const [hoja, setHoja] = useState<"alimentos" | "platos" | null>(null);
+  // En la misma fila que la barra de abajo, como en el diseño.
+  const abajo = useSafeAreaInsets().bottom;
 
   const elegir = (h: "alimentos" | "platos") => { setAbierto(false); setHoja(h); };
 
   return (
     <>
       {abierto && <Pressable style={b.velo} onPress={() => setAbierto(false)} accessibilityLabel="Cerrar" />}
-      <View style={b.zona} pointerEvents="box-none">
+      <View style={[b.zona, { marginBottom: abajo }]} pointerEvents="box-none">
         {abierto && (
           <View style={b.opciones}>
             <Opcion texto="Alimentos" d={MANZANA} onPress={() => elegir("alimentos")} b={b} c={p.c} />
@@ -85,7 +87,7 @@ function Opcion(p: { texto: string; d: string; onPress: () => void; b: B; c: Col
     <Pressable onPress={p.onPress} style={({ pressed }) => [p.b.opcion, pressed && p.b.presionado]} accessibilityRole="button">
       <Text style={p.b.opcionTexto}>{p.texto}</Text>
       <View style={p.b.opcionIcono}>
-        <Svg width={size.iconLarge} height={size.iconLarge} viewBox="0 0 24 24"><Path d={p.d} fill={p.c.muted} /></Svg>
+        <Svg width={size.iconLarge} height={size.iconLarge} viewBox="0 0 24 24"><Path d={p.d} fill={p.c.icon} /></Svg>
       </View>
     </Pressable>
   );

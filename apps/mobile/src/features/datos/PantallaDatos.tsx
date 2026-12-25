@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEspacioBarra } from "../navegacion";
 import { font, radius, size, space } from "@nutreina/tokens";
 import type { DatosApp } from "@nutreina/core";
-import { useTema, type Colores } from "../../tema";
+import { useTema, type Colores, fuente } from "../../tema";
 import { reemplazarConRespaldo, useDatos } from "../../datos/store";
 import { fmt } from "../../lib/formato";
 import { compartirRespaldo, elegirRespaldo } from "./respaldo";
@@ -15,6 +16,7 @@ const resumen = (d: Pick<DatosApp, "foods" | "log">) =>
 
 export function PantallaDatos() {
   const t = useTema();
+  const espacioBarra = useEspacioBarra();
   const e = useMemo(() => estilos(t.c), [t.c]);
   const { datos } = useDatos();
   const [aviso, setAviso] = useState<{ texto: string; tipo: "ok" | "warn" } | null>(null);
@@ -55,7 +57,7 @@ export function PantallaDatos() {
 
   return (
     <SafeAreaView style={e.pantalla} edges={["left", "right"]}>
-      <ScrollView contentContainerStyle={e.contenido}>
+      <ScrollView contentContainerStyle={[e.contenido, { paddingBottom: espacioBarra + space.page }]}>
         <Text style={e.secundario}>Todo se guarda solo en este teléfono.</Text>
 
         <View style={e.tarjeta}>
@@ -80,26 +82,26 @@ export function PantallaDatos() {
 }
 
 function estilos(c: Colores) {
-  const texto = { color: c.ink, fontSize: font.size.body, lineHeight: font.size.body * font.lineHeight };
+  const texto = { color: c.ink, ...fuente.regular, fontSize: font.size.body, lineHeight: font.size.body * font.lineHeight };
   return StyleSheet.create({
     pantalla: { flex: 1, backgroundColor: c.bg },
     contenido: { padding: space.page, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    titulo: { color: c.ink, fontSize: font.size.title, fontWeight: font.weight.bold },
-    subtitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.bold, marginBottom: space.lg },
+    titulo: { color: c.ink, fontSize: font.size.title, ...fuente.bold },
+    subtitulo: { color: c.ink, fontSize: font.size.body, ...fuente.bold, marginBottom: space.lg },
     texto,
-    secundario: { color: c.muted, fontSize: font.size.small },
+    secundario: { color: c.muted, ...fuente.regular, fontSize: font.size.small },
     espacio: { marginTop: space.lg },
     tarjeta: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card, padding: space.xxl, marginTop: space.xl },
     primario: {
       backgroundColor: c.accent, borderRadius: radius.control, minHeight: size.control,
       alignItems: "center", justifyContent: "center", marginTop: space.xl
     },
-    primarioTexto: { color: c.accentInk, fontSize: font.size.body, fontWeight: font.weight.semibold },
+    primarioTexto: { color: c.accentInk, fontSize: font.size.body, ...fuente.semibold },
     secundarioBoton: {
       borderColor: c.line, borderWidth: 1, borderRadius: radius.control, minHeight: size.control,
       alignItems: "center", justifyContent: "center", marginTop: space.md
     },
     presionado: { opacity: 0.85 },
-    aviso: { fontSize: font.size.small, marginTop: space.md, textAlign: "center" }
+    aviso: { ...fuente.regular, fontSize: font.size.small, marginTop: space.md, textAlign: "center" }
   });
 }

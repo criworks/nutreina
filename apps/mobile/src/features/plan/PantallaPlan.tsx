@@ -4,8 +4,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEspacioBarra } from "../navegacion";
 import type { IndicadorInBody, Metas, PlanNutricionista, TiempoComida } from "@nutreina/core";
-import { useTema, type Colores } from "../../tema";
+import { useTema, type Colores, fuente } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
 import { fechaConAnio, fechaLarga } from "../../lib/fechas";
 import { correrFecha, hoyISO } from "../../datos/entorno";
@@ -16,6 +17,7 @@ type Aviso = { texto: string; tipo: "ok" | "warn" } | null;
 
 export function PantallaPlan() {
   const t = useTema();
+  const espacioBarra = useEspacioBarra();
   const e = useMemo(() => estilos(t.c), [t.c]);
   const p = usePlan();
   const hoy = hoyISO();
@@ -40,7 +42,7 @@ export function PantallaPlan() {
 
   return (
     <SafeAreaView style={e.pantalla} edges={["left", "right"]}>
-      <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[e.contenido, { paddingBottom: espacioBarra + t.space.page }]} keyboardShouldPersistTaps="handled">
 
         <View style={e.tarjeta}>
           <View style={e.filaEntre}>
@@ -74,13 +76,13 @@ export function PantallaPlan() {
               <View style={e.filaEntre}>
                 <Text style={e.secundario}>Actual</Text>
                 <Text style={e.texto}>
-                  <Text style={{ fontWeight: t.font.weight.bold }}>{fmt(pr.actual.kg, 1)}</Text>
+                  <Text style={fuente.bold}>{fmt(pr.actual.kg, 1)}</Text>
                   <Text style={e.secundario}> → meta {fmt(ib.objetivo, 1)} kg</Text>
                 </Text>
               </View>
               <View style={e.pista}><View style={[e.relleno, { width: `${pr.pct}%` }]} /></View>
               <Text style={e.secundario}>
-                {pr.bajado > 0 && <>Llevas <Text style={{ color: t.c.ink, fontWeight: t.font.weight.bold }}>−{fmt(pr.bajado, 1)} kg</Text> desde el InBody · </>}
+                {pr.bajado > 0 && <>Llevas <Text style={[{ color: t.c.ink }, fuente.bold]}>−{fmt(pr.bajado, 1)} kg</Text> desde el InBody · </>}
                 {pr.falta > 0 ? `faltan ${fmt(pr.falta, 1)} kg` : "¡Meta alcanzada!"}
               </Text>
             </View>

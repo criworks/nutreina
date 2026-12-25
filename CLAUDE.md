@@ -129,8 +129,15 @@ login, salvo que la persona decida otra cosa.
   (prueba de replay contra la cuenta vieja). El peso del InBody se siembra una sola vez
   con `Core.sembrarPesoInBody()` (marca `weightsSeeded`), así borrarlo no lo hace volver.
 - Rediseño desde Figma (en curso, de a una pieza): la card de métricas de Hoy (`MetricasDia`)
-  y el encabezado (`EncabezadoDia`, con "Volver a hoy" en otro día) ya siguen el diseño en estructura; colores y design system vienen después. Gráficos sin
+  y el encabezado (`EncabezadoDia`, con "Volver a hoy" en otro día) ya siguen el diseño. Gráficos sin
   librería: barras con `View` y el anillo con `react-native-svg` (viene en Expo Go).
+- Base de estilos de la móvil (2026-12-25, aprobada por la persona): `colorMovil` en
+  `packages/tokens` con los colores del Figma **solo en claro**; el oscuro sigue igual que la
+  web hasta que la persona lo diseñe. La web no cambia (usa `color`, y `tokens.css` sale igual).
+  Tipografía Inter (`@expo-google-fonts/inter` + `expo-font`), siempre por `fuente.*` del tema,
+  nunca `fontWeight` suelto. Footer propio (`BarraPestanas`: íconos sin texto, píldora en la
+  activa, degradado del fondo) con el botón redondo en la misma fila; cada pantalla deja abajo
+  el espacio de `useEspacioBarra()`.
 - Navegación (2026-12-25, pedida por la persona): pestañas Nut, Plan y Hoy (en ese orden;
   la app abre en Hoy). Plan y Nut abren como menú (`ListaOpciones`): Plan → Registrar
   comida (el formulario, el plato y los menús que antes estaban en Hoy) y Plan de la
