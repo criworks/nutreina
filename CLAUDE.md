@@ -155,8 +155,12 @@ login, salvo que la persona decida otra cosa.
 - Anotar desde Hoy (diseño de Figma): botón redondo con "Alimentos" y "Platos". Cada uno
   abre una hoja desde abajo con la lista; se marcan uno o varios y "Agregar (n)" los anota
   juntos, en una sola escritura (`anotarAlimentos()` / `anotarMenus()` en el store, todo por
-  `registrarComida()`). Un alimento entra con su `porcion` (o 100 g) y cocido; un menú entra
-  tal cual con su nombre como plato. Gramos o crudo/cocido se corrigen después con Editar. "Anotar plato" del borrador en
+  `registrarComida()`). Los alimentos pasan antes por "Confirmar gramos" (pedido por la persona,
+  2026-12-25): cada uno parte de su `porcion` (o 100 g), en bloques como los de "Editar plato"
+  (nombre arriba, gramos abajo), y los valores se recalculan con `Core.nutrientes()`. No pide
+  crudo/cocido: eso ya viene en el alimento (la persona anota "crudo" y "cocido" por separado). Esos gramos valen solo
+  para el registro: **el alimento guardado y su porción habitual no se tocan**. Un menú entra
+  tal cual con su nombre como plato. "Anotar plato" del borrador en
   Registrar comida agrupa como "Plato".
 - Alimentos y platos (2026-12-25, pedido por la persona): Plan → **Alimentos** crea, edita y
   borra alimentos (`Core.validarAlimento()`; nombre repetido se avisa) y Plan → **Platos** arma
