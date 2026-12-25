@@ -121,6 +121,10 @@ login, salvo que la persona decida otra cosa.
   valores por 100 g de ese registro) y marca "editado".
 - Menús (hecho): "Guardar menú" en el plato en armado (por `Core.validarMenu()`, mismo
   nombre = reemplaza), tarjeta Menús en Hoy con "Al plato" y "Borrar". Clave `nt_menus`.
+- Platos de la pauta (2026-12-25, pedido por la persona): las opciones de la pauta que se arman
+  con el catálogo inicial (`Core.platosPauta()`, 9 desayunos y 2 almuerzos; supuestos de gramos en
+  `core.js`) entran una sola vez a los menús con `Core.sembrarPlatosPauta()` (marca
+  `platosPautaSembrados`), en la web y en el teléfono, sin pisar un menú propio del mismo nombre.
 - Plan (hecho): pantalla Plan → Plan de la nutricionista, con el InBody, el registro de peso y la pauta con sus opciones de
   comida. El InBody y la pauta son **datos de la nutricionista en el core**
   (`Core.planNutricionista()`), no cálculos; una prueba falla si la pestaña Plan de la web

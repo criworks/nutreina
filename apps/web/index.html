@@ -425,6 +425,8 @@ const state = {
   }
   const sem = window.NTCore.sembrarPesoInBody(state.weights, state.profile);
   if (sem){ state.weights = sem.weights; state.profile = sem.profile; }
+  const platos = window.NTCore.sembrarPlatosPauta(state.menus, state.foods, state.profile);
+  if (platos){ state.menus = platos.menus; state.profile = platos.profile; }
 })();
 // Fase 2: los registros antiguos se congelan una vez con los valores actuales
 // del alimento (lo mismo que la app mostraba). Desde aquí, editar un alimento
