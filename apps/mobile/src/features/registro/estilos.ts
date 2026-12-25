@@ -1,22 +1,20 @@
 // Estilos de la feature registro. Medidas y colores desde los tokens: nada de números sueltos.
 import { StyleSheet } from "react-native";
 import { font, radius, size, space } from "@nutreina/tokens";
-import type { Colores } from "../../tema";
+import { type Colores, fuente } from "../../tema";
 
 export type E = ReturnType<typeof estilos>;
 
 export function estilos(c: Colores) {
-  const texto = { color: c.ink, fontSize: font.size.body, lineHeight: font.size.body * font.lineHeight };
+  const texto = { color: c.ink, ...fuente.regular, fontSize: font.size.body, lineHeight: font.size.body * font.lineHeight };
   return StyleSheet.create({
     pantalla: { flex: 1, backgroundColor: c.bg },
     contenido: { padding: space.page, paddingBottom: space.page * 2, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
-    // Hoy: espacio abajo para que el botón redondo no tape lo último de la lista.
-    conBoton: { paddingBottom: size.fab + space.page * 2 },
-    subtitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.bold, marginBottom: space.lg },
+    subtitulo: { color: c.ink, fontSize: font.size.body, ...fuente.bold, marginBottom: space.lg },
     texto,
-    negrita: { fontWeight: font.weight.semibold },
-    secundario: { color: c.muted, fontSize: font.size.small },
-    etiqueta: { color: c.muted, fontSize: font.size.small, marginBottom: space.xs },
+    negrita: { ...fuente.semibold },
+    secundario: { color: c.muted, ...fuente.regular, fontSize: font.size.small },
+    etiqueta: { color: c.muted, ...fuente.regular, fontSize: font.size.small, marginBottom: space.xs },
     tarjeta: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card, padding: space.xxl, marginTop: space.xl },
     campo: {
       ...texto, backgroundColor: c.bg, borderColor: c.line, borderWidth: 1, borderRadius: radius.control,
@@ -29,7 +27,7 @@ export function estilos(c: Colores) {
     segmento: { flexDirection: "row", borderColor: c.line, borderWidth: 1, borderRadius: radius.control, overflow: "hidden", minHeight: size.control },
     segBoton: { flex: 1, alignItems: "center", justifyContent: "center" },
     segOn: { backgroundColor: c.accent },
-    segOnTexto: { color: c.accentInk, fontWeight: font.weight.semibold },
+    segOnTexto: { color: c.accentInk, ...fuente.semibold },
     vista: { backgroundColor: c.bg, borderRadius: radius.control, paddingVertical: space.lg, paddingHorizontal: space.xl, marginBottom: space.lg },
     primario: { backgroundColor: c.accent, borderRadius: radius.control, minHeight: size.control, alignItems: "center", justifyContent: "center" },
     presionado: { opacity: 0.85 },
@@ -46,16 +44,16 @@ export function estilos(c: Colores) {
     rejilla: { flexDirection: "row", flexWrap: "wrap", columnGap: space.lg },
     celda: { flexGrow: 1, flexBasis: "40%" },
     marca: {
-      color: c.muted, backgroundColor: c.track, fontSize: font.size.caption, borderRadius: radius.pill,
+      color: c.muted, backgroundColor: c.track, ...fuente.regular, fontSize: font.size.caption, borderRadius: radius.pill,
       paddingHorizontal: space.sm, overflow: "hidden"
     },
     botonesRegistro: { flexDirection: "row", gap: space.sm },
     sinMargen: { marginBottom: 0 },
     botonAncho: { paddingHorizontal: space.xl },
-    primarioTexto: { color: c.accentInk, fontSize: font.size.body, fontWeight: font.weight.semibold },
+    primarioTexto: { color: c.accentInk, fontSize: font.size.body, ...fuente.semibold },
     despues: { marginTop: space.xs },
-    aviso: { fontSize: font.size.small, marginTop: space.md, textAlign: "center" },
-    vacio: { color: c.muted, textAlign: "center", paddingVertical: space.xxl, fontSize: font.size.small },
+    aviso: { ...fuente.regular, fontSize: font.size.small, marginTop: space.md, textAlign: "center" },
+    vacio: { color: c.muted, textAlign: "center", paddingVertical: space.xxl, ...fuente.regular, fontSize: font.size.small },
     registro: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
     separador: { borderTopColor: c.line, borderTopWidth: 1 },
     info: { flex: 1, minWidth: 0 },
@@ -65,7 +63,7 @@ export function estilos(c: Colores) {
 
 // Card de métricas (diseño de Figma). Medidas del diseño, ya como tokens.
 export function estilosMetricas(c: Colores) {
-  const etiqueta = { color: c.muted, fontSize: font.size.caption };
+  const etiqueta = { color: c.muted, ...fuente.regular, fontSize: font.size.caption };
   return StyleSheet.create({
     tarjeta: {
       backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.card,
@@ -75,8 +73,8 @@ export function estilosMetricas(c: Colores) {
     calorias: { gap: space.xs, flexShrink: 1 },
     etiqueta,
     cifra: { color: c.ink },
-    cifraGrande: { color: c.ink, fontSize: font.size.hero, fontWeight: font.weight.bold },
-    dato: { color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
+    cifraGrande: { color: c.ink, fontSize: font.size.hero, ...fuente.bold },
+    dato: { color: c.ink, fontSize: font.size.data, ...fuente.bold },
     meta: etiqueta,
     // Tres columnas iguales (flex 1, sin medir el texto): una columna de ancho natural
     // se colapsaba en Android. Con 16 entre columnas "Carbohidratos" entra entero en un
@@ -87,10 +85,10 @@ export function estilosMetricas(c: Colores) {
     fila: { flexDirection: "row", alignItems: "center", gap: space.xs },
     etiquetaMacro: { ...etiqueta, flexShrink: 1 },
     chip: {
-      minWidth: size.chip, paddingHorizontal: space.xs, borderRadius: radius.chip, backgroundColor: c.track,
+      minWidth: size.chip, paddingHorizontal: space.xs, borderRadius: radius.chip, backgroundColor: c.chip,
       alignItems: "center", justifyContent: "center"
     },
-    chipTexto: { color: c.muted, fontSize: font.size.micro, fontWeight: font.weight.semibold },
+    chipTexto: { color: c.muted, fontSize: font.size.micro, ...fuente.semibold },
     pista: { height: size.barThin, backgroundColor: c.track, borderRadius: radius.pill, overflow: "hidden" },
     relleno: { height: "100%", borderRadius: radius.pill }
   });
@@ -100,13 +98,13 @@ export function estilosMetricas(c: Colores) {
 export function estilosEncabezado(c: Colores) {
   return StyleSheet.create({
     encabezado: { flexDirection: "row", alignItems: "center", gap: space.page, paddingTop: space.md },
-    dia: { flex: 1, color: c.ink, fontSize: font.size.title, fontWeight: font.weight.medium },
+    dia: { flex: 1, color: c.ink, fontSize: font.size.title, ...fuente.medium },
     acciones: { flexDirection: "row", alignItems: "center", gap: space.md },
     pildora: {
       height: size.pill, paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: c.card,
       alignItems: "center", justifyContent: "center"
     },
-    pildoraTexto: { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium },
+    pildoraTexto: { color: c.icon, fontSize: font.size.caption, ...fuente.medium },
     icono: { padding: space.md, borderRadius: radius.pill },
     presionado: { opacity: 0.6 }
   });
@@ -114,17 +112,17 @@ export function estilosEncabezado(c: Colores) {
 
 // Lista del día por hora (diseño de Figma).
 export function estilosLista(c: Colores) {
-  const metaTexto = { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium };
+  const metaTexto = { color: c.muted, fontSize: font.size.caption, ...fuente.medium };
   return StyleSheet.create({
     lista: { gap: space.md, marginTop: space.page },
     bloque: { flexDirection: "row", alignItems: "flex-start", gap: space.lg },
-    hora: { width: size.timeColumn, textAlign: "right", color: c.muted, fontSize: font.size.data, paddingTop: space.md },
+    hora: { width: size.timeColumn, textAlign: "right", color: c.icon, ...fuente.regular, fontSize: font.size.data, paddingTop: space.md },
     columna: { flex: 1, minWidth: 0, gap: space.md },
     tarjeta: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.xs },
     cabezaPlato: { gap: space.xs },
     alimento: { gap: space.xs },
     nombreFila: { flexDirection: "row", alignItems: "center", gap: space.md },
-    nombre: { flex: 1, color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
+    nombre: { flex: 1, color: c.ink, fontSize: font.size.data, ...fuente.bold },
     meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
     metaTexto,
     macro: { flexDirection: "row", alignItems: "center", gap: space.xxs },
@@ -137,10 +135,10 @@ export function estilosLista(c: Colores) {
 export function estilosBoton(c: Colores) {
   return StyleSheet.create({
     velo: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.bg, opacity: 0.85 },
-    zona: { position: "absolute", right: space.page, bottom: space.page, alignItems: "flex-end", gap: space.md },
+    zona: { position: "absolute", right: space.bar, bottom: space.bar, alignItems: "flex-end", gap: space.md },
     opciones: { alignItems: "flex-end", gap: space.md, paddingRight: space.sm },
     opcion: { flexDirection: "row", alignItems: "center", gap: space.md },
-    opcionTexto: { color: c.ink, fontSize: font.size.caption, fontWeight: font.weight.medium },
+    opcionTexto: { color: c.ink, fontSize: font.size.caption, ...fuente.medium },
     opcionIcono: {
       width: size.pill, height: size.pill, borderRadius: radius.pill, backgroundColor: c.card,
       alignItems: "center", justifyContent: "center"
@@ -152,7 +150,7 @@ export function estilosBoton(c: Colores) {
     presionado: { opacity: 0.85 },
     hoja: { flex: 1, padding: space.page, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
     cabecera: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.xl },
-    titulo: { flex: 1, color: c.ink, fontSize: font.size.title, fontWeight: font.weight.medium },
+    titulo: { flex: 1, color: c.ink, fontSize: font.size.title, ...fuente.medium },
     cerrar: { padding: space.md, borderRadius: radius.pill }
   });
 }

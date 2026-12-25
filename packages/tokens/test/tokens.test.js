@@ -24,3 +24,13 @@ test("index.d.ts nombra los mismos colores semánticos que tokens.js", () => {
   const nombres = dts.match(/type ColorSemantico = ([^;]+);/)[1].match(/"(\w+)"/g).map(s => s.slice(1, -1)).sort();
   assert.deepEqual(nombres, Object.keys(t.color.light).sort());
 });
+
+test("la capa móvil tiene las mismas claves en claro y oscuro, en hex, y nombra lo que dice index.d.ts", () => {
+  const claves = Object.keys(t.colorMovil.light).sort();
+  assert.deepEqual(Object.keys(t.colorMovil.dark).sort(), claves);
+  for (const tema of Object.values(t.colorMovil))
+    for (const [k, v] of Object.entries(tema)) assert.match(v, /^#[0-9a-f]{6}$/, k);
+  const dts = fs.readFileSync(path.join(__dirname, "..", "index.d.ts"), "utf8");
+  const extra = dts.match(/type ColorMovil = ColorSemantico \| ([^;]+);/)[1].match(/"(\w+)"/g).map(s => s.slice(1, -1));
+  assert.deepEqual([...Object.keys(t.color.light), ...extra].sort(), claves);
+});

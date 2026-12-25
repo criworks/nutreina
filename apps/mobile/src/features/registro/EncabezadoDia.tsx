@@ -32,8 +32,8 @@ export function EncabezadoDia(p: {
             <Text style={m.pildoraTexto}>Volver a hoy</Text>
           </Pressable>
         )}
-        <BotonFlecha d={FLECHA_ATRAS} etiqueta="Día anterior" onPress={p.onAnterior} color={p.c.muted} m={m} />
-        <BotonFlecha d={FLECHA_ADELANTE} etiqueta="Día siguiente" onPress={p.onSiguiente} color={p.c.muted} m={m} />
+        <BotonFlecha d={FLECHA_ATRAS} etiqueta="Día anterior" onPress={p.onAnterior} color={p.c.icon} m={m} />
+        <BotonFlecha d={FLECHA_ADELANTE} etiqueta="Día siguiente" onPress={p.onSiguiente} color={p.c.icon} m={m} />
       </View>
     </View>
   );

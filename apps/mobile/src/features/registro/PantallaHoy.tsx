@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { ScrollView, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEspacioBarra } from "../navegacion";
 import { useTema } from "../../tema";
 import { useDia } from "./useDia";
 import { estilos } from "./estilos";
@@ -15,6 +16,7 @@ import { EncabezadoDia } from "./EncabezadoDia";
 
 export function PantallaHoy() {
   const t = useTema();
+  const espacioBarra = useEspacioBarra();
   const e = useMemo(() => estilos(t.c), [t.c]);
   const dia = useDia();
 
@@ -29,7 +31,7 @@ export function PantallaHoy() {
 
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={[e.contenido, e.conBoton]}>
+      <ScrollView contentContainerStyle={[e.contenido, { paddingBottom: espacioBarra + t.space.page }]}>
         <EncabezadoDia
           fecha={dia.fecha} esHoy={dia.esHoy} c={t.c}
           onAnterior={() => cambiarDia(() => dia.irA(-1))}
