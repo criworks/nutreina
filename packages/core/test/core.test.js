@@ -355,10 +355,28 @@ test("los platos de la pauta usan alimentos del catálogo inicial y pasan valida
     const [, tiempo, n] = p.nombre.match(/^(\S+) (\d+) · /);
     assert.ok(opciones[tiempo][n - 1], p.nombre);
   }
-  // La carne del almuerzo va cruda como la pesa la pauta: 240 g crudos = 180 g cocidos.
+  // La carne va en peso cocido: los 240 g crudos de la pauta son 180 g cocidos.
+  assert.ok(platos.every(p => p.items.every(it => it.estado === "cocido")));
   const almuerzo = platos.find(p => p.id === "pauta-almuerzo-1");
-  const pollo = almuerzo.items.find(it => it.foodId === "pollo");
-  assert.equal(C.nutrientes(alimentos.find(a => a.id === "pollo"), pollo.gramos, pollo.estado).g, 180);
+  assert.deepEqual(almuerzo.items.find(it => it.foodId === "pollo"), { foodId: "pollo", gramos: 180, estado: "cocido" });
+});
+
+test("los platos guardados en crudo pasan a peso cocido con el mismo aporte", () => {
+  const alimentos = C.alimentosIniciales();
+  const porId = id => alimentos.find(a => a.id === id);
+  const viejo = { id: "pauta-almuerzo-1", nombre: "Almuerzo 1", items: [
+    { foodId: "pollo", gramos: 240, estado: "crudo" }, { foodId: "arrozintegral", gramos: 100, estado: "crudo" },
+    { foodId: "noexiste", gramos: 50, estado: "crudo" }, { foodId: "brocoli", gramos: 240, estado: "cocido" }] };
+  const otro = { id: "m2", nombre: "Mi plato", items: [{ foodId: "arroz", gramos: 200, estado: "cocido" }] };
+  const r = C.menusEnCocido([viejo, otro], alimentos);
+  assert.deepEqual(r[0].items, [
+    { foodId: "pollo", gramos: 180, estado: "cocido" }, { foodId: "arrozintegral", gramos: 100, estado: "cocido" },
+    { foodId: "noexiste", gramos: 50, estado: "cocido" }, { foodId: "brocoli", gramos: 240, estado: "cocido" }]);
+  assert.equal(r[1], otro, "el que ya estaba en cocido queda igual");
+  const kcal = items => items.filter(it => porId(it.foodId)).reduce((t, it) => t + C.nutrientes(porId(it.foodId), it.gramos, it.estado).kcal, 0);
+  assert.equal(kcal(r[0].items), kcal(viejo.items));
+  assert.equal(viejo.items[0].estado, "crudo", "no modifica la entrada");
+  assert.equal(C.menusEnCocido(r, alimentos), null);
 });
 
 test("los platos de la pauta se siembran una sola vez y no pisan los menús propios", () => {

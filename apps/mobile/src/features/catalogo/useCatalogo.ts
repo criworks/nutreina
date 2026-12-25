@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import * as Core from "@nutreina/core";
 import type { Alimento, ItemMenu, MenuGuardado } from "@nutreina/core";
-import { borrarAlimento, borrarMenu, guardarAlimento, guardarPlato, useDatos } from "../../datos/store";
+import { borrarAlimento, borrarMenu, guardarAlimento, guardarPlato, useDatos, vaciarPlato } from "../../datos/store";
+import { hoyISO } from "../../datos/entorno";
 
 export interface Aporte { gramos: number; kcal: number; prot: number; carb: number; grasa: number; }
 export interface AlimentoVista { alimento: Alimento; enPlatos: number; }
@@ -34,12 +35,15 @@ export function useCatalogo() {
       alimento: a, enPlatos: datos.menus.filter(m => m.items.some(it => it.foodId === a.id)).length
     }));
     const platos: PlatoVista[] = ordenar(datos.menus, m => m.nombre).map(m => ({ menu: m, ...aporte(m.items, porId) }));
-    return { porId, alimentos, platos };
+    // Para ver, antes de comer, qué dejaría el plato en el día de hoy (Fase 0).
+    const metas = Core.metas(datos.profile);
+    const totalesHoy = Core.totalesDia(datos.log, hoyISO());
+    return { porId, alimentos, platos, metas, totalesHoy, borrador: datos.plate };
   }, [datos]);
   return {
     cargando: fase === "cargando",
     error: fase === "error" ? "No se pudieron leer los datos del teléfono" : null,
     ...derivado,
-    guardarAlimento, borrarAlimento, guardarPlato, borrarPlato: borrarMenu
+    guardarAlimento, borrarAlimento, guardarPlato, borrarPlato: borrarMenu, vaciarBorrador: vaciarPlato
   };
 }

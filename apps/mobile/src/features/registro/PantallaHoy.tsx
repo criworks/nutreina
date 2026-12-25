@@ -1,6 +1,6 @@
 // Hoy: el día anotado. Arriba el encabezado y las métricas; abajo lo registrado.
-// Se anota con el botón redondo (alimentos o platos ya creados); el formulario completo
-// (buscar, armar el plato, menús) está en Plan → Registrar comida.
+// Se anota con el botón redondo (alimentos o platos ya creados); los alimentos y platos se
+// crean y se arman antes en Plan → Alimentos y Plan → Platos.
 // La app informa, no impide: pasarse de la meta se muestra en color, nunca bloquea.
 import { useMemo, useState } from "react";
 import { ScrollView, Text } from "react-native";

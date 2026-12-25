@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
 import type { Alimento, CambiosRegistro, EntradaComida, ItemMenu, MenuGuardado, Peso, Registro, Resultado } from "@nutreina/core";
-import { cargar, guardar, type DatosTelefono, type ItemPlatoGuardado } from "./almacen";
+import { cargar, guardar, type DatosTelefono } from "./almacen";
 import { horaAnotacion, nuevoId } from "./entorno";
 
 type Estado =
@@ -29,6 +29,9 @@ function iniciar() {
     if (sem) cambio = { ...sem };
     const platos = Core.sembrarPlatosPauta(d.menus, d.foods, cambio.profile ?? d.profile);
     if (platos) cambio = { ...cambio, ...platos };
+    // Los platos van en peso cocido: lo que se guardó en crudo pasa a su peso cocido.
+    const cocidos = Core.menusEnCocido(cambio.menus ?? d.menus, d.foods);
+    if (cocidos) cambio = { ...cambio, menus: cocidos };
     if (Object.keys(cambio).length) void escribir(cambio);
   }, () => fijar({ fase: "error", datos: null }));
 }
@@ -59,15 +62,6 @@ function pick(d: DatosTelefono, cambio: Partial<DatosTelefono>): Partial<DatosTe
   return out;
 }
 
-export async function anotarComida(entrada: EntradaComida): Promise<Resultado<Registro>> {
-  if (estado.fase !== "listo") return falla("Todavía cargando");
-  // La hora es la del momento en que se anota, redondeada a la media hora.
-  const r = Core.registrarComida({ hora: horaAnotacion(), ...entrada }, { alimentos: estado.datos.foods, id: nuevoId() });
-  if (!r.ok || !r.valor) return r;
-  const ok = await escribir({ log: [...estado.datos.log, r.valor] });
-  return ok ? r : falla("No se pudo guardar en el teléfono");
-}
-
 /** Corrige un registro ya anotado, de a uno (Fase 2): Core.editarRegistro guarda en
  * "corregidos" qué campos cambió la persona. El alimento del catálogo no se toca. */
 export async function editarRegistro(id: string, cambios: CambiosRegistro): Promise<Resultado<Registro>> {
@@ -90,76 +84,6 @@ export async function quitarRegistro(id: string): Promise<boolean> {
   return escribir({ log: estado.datos.log.filter(r => r.id !== id) });
 }
 
-/* ---------- Armar el plato ---------- */
-// Se valida con la misma función que registra, para no armar algo que después no se
-// pueda anotar. El plato sobrevive a cerrar la app (nt_plato), como en la web.
-
-export async function agregarAlPlato(entrada: EntradaComida): Promise<Resultado<ItemPlatoGuardado>> {
-  if (estado.fase !== "listo") return falla("Todavía cargando");
-  const r = Core.registrarComida(entrada, { alimentos: estado.datos.foods, id: nuevoId() });
-  if (!r.ok || !r.valor) return { ...r, valor: null };
-  const item = { id: r.valor.id, foodId: r.valor.foodId, gramos: r.valor.gramos, estado: r.valor.estado };
-  const ok = await escribir({ plate: [...estado.datos.plate, item] });
-  return ok ? { ...r, valor: item } : falla("No se pudo guardar en el teléfono");
-}
-
-export async function quitarDelPlato(id: string): Promise<boolean> {
-  if (estado.fase !== "listo") return false;
-  return escribir({ plate: estado.datos.plate.filter(it => it.id !== id) });
-}
-
-export async function vaciarPlato(): Promise<boolean> {
-  if (estado.fase !== "listo") return false;
-  return escribir({ plate: [] });
-}
-
-/** Anota todo el plato junto, cada alimento por Core.registrarComida. Lo que no se
- * pudo anotar (un alimento que ya no existe) queda en el plato. */
-export async function anotarPlato(fecha: string): Promise<{ anotados: number; quedaron: number; ok: boolean }> {
-  if (estado.fase !== "listo") return { anotados: 0, quedaron: 0, ok: false };
-  const { foods, plate, log } = estado.datos;
-  // Todo el plato queda junto (mismo plato.id) y a la misma hora. El borrador no tiene
-  // nombre, así que se anota como "Plato".
-  const hora = horaAnotacion();
-  const plato = { id: nuevoId(), nombre: "Plato" };
-  const rs = plate.map(it => Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
-  const nuevos = rs.flatMap(r => (r.ok && r.valor ? [r.valor] : []));
-  const quedan = plate.filter((_, i) => !rs[i]?.ok);
-  const ok = await escribir({ log: [...log, ...nuevos], plate: quedan });
-  return { anotados: ok ? nuevos.length : 0, quedaron: quedan.length, ok };
-}
-
-/* ---------- Menús: un plato guardado para repetirlo ---------- */
-// Guarda alimento, gramos y estado, no nutrientes: al cargarlo se calcula con los
-// valores actuales del alimento. Si ya hay un menú con ese nombre, se reemplaza
-// (Core.validarMenu lo avisa), igual que en la web.
-
-export async function guardarMenu(nombre: string): Promise<Resultado<{ id: string; nombre: string; reemplazo: boolean }>> {
-  if (estado.fase !== "listo") return falla("Todavía cargando");
-  const { menus, plate, foods } = estado.datos;
-  const previo = menus.find(m => m.nombre.toLowerCase() === nombre.trim().toLowerCase());
-  const r = Core.validarMenu({ id: previo?.id ?? nuevoId(), nombre, items: plate }, { alimentos: foods, menus });
-  if (!r.ok || !r.valor) return { ...r, valor: null };
-  const menu = { ...r.valor, id: r.valor.id ?? nuevoId() };
-  const ok = await escribir({ menus: [...menus.filter(m => m.id !== menu.id), menu] });
-  return ok ? { ...r, valor: { id: menu.id, nombre: menu.nombre, reemplazo: !!previo } } : falla("No se pudo guardar en el teléfono");
-}
-
-/** Suma los alimentos del menú al plato. Los que ya no existen se omiten. */
-export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: number; omitidos: number }> {
-  if (estado.fase !== "listo") return { ok: false, cargados: 0, omitidos: 0 };
-  const { menus, foods, plate } = estado.datos;
-  const m = menus.find(x => x.id === id);
-  if (!m) return { ok: false, cargados: 0, omitidos: 0 };
-  const items = m.items.filter(it => foods.some(a => a.id === it.foodId))
-    .map(it => ({ id: nuevoId(), foodId: it.foodId, gramos: it.gramos, estado: it.estado }));
-  const ok = await escribir({ plate: [...plate, ...items] });
-  return { ok, cargados: ok ? items.length : 0, omitidos: m.items.length - items.length };
-}
-
-/** Anota un plato guardado (menú) tal cual, desde Hoy: cada alimento por
- * Core.registrarComida, todos juntos con el nombre del plato y la misma hora.
- * Se calcula con los valores actuales de los alimentos; los que ya no existen se omiten. */
 /** Anota varios menús guardados de una vez (Hoy → Platos): cada uno queda agrupado con su
  * nombre, todos a la misma hora y en una sola escritura. Los alimentos que ya no existen
  * se omiten. Si guardar falla, no queda nada a medias. */
@@ -196,6 +120,12 @@ export async function anotarAlimentos(entradas: EntradaComida[]): Promise<Result
   const nuevos = rs.map(r => r.valor as Registro);
   const ok = await escribir({ log: [...log, ...nuevos] });
   return ok ? { ok: true, errores: [], advertencias: rs.flatMap(r => r.advertencias), valor: nuevos } : falla("No se pudo guardar en el teléfono");
+}
+
+/** Vacía el plato a medio armar (nt_plato) que dejó la vista anterior, una vez guardado como plato. */
+export async function vaciarPlato(): Promise<boolean> {
+  if (estado.fase !== "listo") return false;
+  return escribir({ plate: [] });
 }
 
 export async function borrarMenu(id: string): Promise<boolean> {
@@ -265,7 +195,7 @@ export async function quitarPeso(id: string): Promise<boolean> {
 export async function reemplazarConRespaldo(valor: NonNullable<ReturnType<typeof Core.leerRespaldo>["valor"]>): Promise<boolean> {
   if (estado.fase !== "listo") return false;
   const { menus, ...resto } = valor;
-  return escribir(menus ? { ...resto, menus } : resto);
+  return escribir(menus ? { ...resto, menus: Core.menusEnCocido(menus, resto.foods) ?? menus } : resto);
 }
 
 /** El respaldo en el mismo formato que exporta la web. */

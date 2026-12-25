@@ -113,14 +113,13 @@ login, salvo que la persona decida otra cosa.
   importación vieja de la web.
 - Revisión: la persona en su teléfono con Expo Go (`npx expo start`); app instalable
   con `eas build --profile preview` (APK). Guía en `apps/mobile/README.md`.
-- Armar el plato (hecho): mismo borrador `nt_plato` que la web, que no va al respaldo.
-  Agregar al plato valida con `registrarComida()`; "Anotar plato" registra cada alimento
-  por ahí y deja en el plato lo que no se pudo anotar.
+- Armar el plato: ahora es Plan → Platos (ver "Alimentos y platos"). El borrador `nt_plato`
+  (mismo que la web, no va al respaldo) ya no tiene pantalla propia en la móvil: si quedó algo,
+  "Nuevo plato" parte con eso y lo vacía al guardar.
 - Editar (hecho): en Hoy se navega entre días (‹ fecha ›) y cada registro tiene
   "Editar", que corrige de a uno por `Core.editarRegistro()` (gramos, fecha, estado y
   valores por 100 g de ese registro) y marca "editado".
-- Menús (hecho): "Guardar menú" en el plato en armado (por `Core.validarMenu()`, mismo
-  nombre = reemplaza), tarjeta Menús en Hoy con "Al plato" y "Borrar". Clave `nt_menus`.
+- Menús = platos (clave `nt_menus`): se crean, editan y borran en Plan → Platos.
 - Platos de la pauta (2026-12-25, pedido por la persona): las opciones de la pauta que se arman
   con el catálogo inicial (`Core.platosPauta()`, 9 desayunos y 2 almuerzos; supuestos de gramos en
   `core.js`) entran una sola vez a los menús con `Core.sembrarPlatosPauta()` (marca
@@ -144,9 +143,9 @@ login, salvo que la persona decida otra cosa.
   `useAccionBarra()` y lo dibuja la barra: si lo dibujara la pantalla, en Android quedaría debajo); cada pantalla deja abajo
   el espacio de `useEspacioBarra()`.
 - Navegación (2026-12-25, pedida por la persona): pestañas Nut, Plan y Hoy (en ese orden;
-  la app abre en Hoy). Plan y Nut abren como menú (`ListaOpciones`): Plan → Registrar
-  comida (el formulario, el plato y los menús que antes estaban en Hoy) y Plan de la
-  nutricionista; Nut → Datos. Hoy queda para ver el día; se va a anotar desde ahí con el
+  la app abre en Hoy). Plan y Nut abren como menú (`ListaOpciones`): Plan → Alimentos,
+  Platos y Plan de la nutricionista (Registrar comida se fusionó en Alimentos y Platos y se
+  quitó, 2026-12-25, pedido por la persona); Nut → Datos. Hoy queda para ver el día; se va a anotar desde ahí con el
   botón redondo del diseño, eligiendo entre alimentos y platos ya creados.
 - Lista del día (diseño de Figma): por hora y con platos agrupados (`ListaDia`, sale de
   `Core.agruparDia()`). Cada registro nuevo guarda `hora` ("HH:MM", la media hora más
@@ -161,14 +160,18 @@ login, salvo que la persona decida otra cosa.
   (nombre arriba, gramos abajo), y los valores se recalculan con `Core.nutrientes()`. No pide
   crudo/cocido: eso ya viene en el alimento (la persona anota "crudo" y "cocido" por separado). Esos gramos valen solo
   para el registro: **el alimento guardado y su porción habitual no se tocan**. Un menú entra
-  tal cual con su nombre como plato. "Anotar plato" del borrador en
-  Registrar comida agrupa como "Plato".
+  tal cual con su nombre como plato.
 - Alimentos y platos (2026-12-25, pedido por la persona): Plan → **Alimentos** crea, edita y
   borra alimentos (`Core.validarAlimento()`; nombre repetido se avisa) y Plan → **Platos** arma
   platos con ellos (son los menús, `nt_menus`, por `Core.validarMenu()`; otro plato con el mismo
   nombre no se pisa, se avisa). Feature `src/features/catalogo/`. Como en la web, editar o borrar
   un alimento no toca lo anotado; en un plato, el alimento borrado queda como "ya no existe" y se
-  quita al guardarlo. Hoy → Alimentos/Platos anota desde estas listas.
+  quita al guardarlo. Hoy → Alimentos/Platos anota desde estas listas. Al armar un plato se ve
+  lo que dejaría en el día de hoy (`Core.simularPlato()`, el momento "antes de comer" de la Fase 0).
+  Los platos van **siempre en peso cocido** (pedido por la persona, 2026-12-25: "la carne debe ir
+  cocida"): Editar plato no pide crudo/cocido, `Core.platosPauta()` trae la carne cocida (240 g de
+  pollo crudo → 180 g) y `Core.menusEnCocido()` pasa lo guardado en crudo a su peso cocido con el
+  factor del alimento (mismo aporte) al cargar y al importar. Lo anotado no se toca.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →

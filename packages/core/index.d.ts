@@ -165,3 +165,5 @@ export function sembrarPesoInBody(pesos: Peso[], perfil: Perfil): { weights: Pes
 export function platosPauta(): MenuGuardado[];
 /** Agrega los platos de la pauta a los menús una sola vez, sin pisar ninguno. null si ya se hizo. */
 export function sembrarPlatosPauta(menus: MenuGuardado[], alimentos: Alimento[], perfil: Perfil): { menus: MenuGuardado[]; profile: Perfil } | null;
+/** Pasa a peso cocido lo que un plato guardó en crudo (mismo aporte). null si no hay nada que cambiar. */
+export function menusEnCocido(menus: MenuGuardado[], alimentos: Alimento[]): MenuGuardado[] | null;
