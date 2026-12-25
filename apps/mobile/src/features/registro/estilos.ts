@@ -179,6 +179,14 @@ export function estilosBoton(c: Colores) {
     },
     letraMarcada: { backgroundColor: c.chip },
     letraTexto: { color: c.muted, fontSize: font.size.micro, ...fuente.medium },
+    gramos: {
+      width: size.timeColumn * 2, flexGrow: 0, minHeight: size.pill, paddingHorizontal: space.md, borderRadius: radius.item,
+      backgroundColor: c.bg, color: c.ink, fontSize: font.size.data, textAlign: "right", ...fuente.bold
+    },
+    estados: { flexDirection: "row", gap: space.xs },
+    estadoBoton: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.bg },
+    estadoOn: { backgroundColor: c.accent },
+    estadoOnTexto: { color: c.accentInk },
     hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
     hijo: { gap: space.xs },
     pie: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space.bar, gap: space.md },

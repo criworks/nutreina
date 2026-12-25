@@ -1,19 +1,19 @@
 // Botón redondo de Hoy (diseño de Figma): se abre en "Alimentos" y "Platos" para anotar
 // en el día que se está viendo, eligiendo entre lo que ya existe. Cada opción abre una
-// hoja con la lista: se tocan uno o varios y "Agregar (n)" los anota juntos. Un alimento
-// entra con su porción de siempre (o 100 g) y cocido; un plato guardado entra tal cual,
-// con su nombre. Lo que haga falta se corrige después con Editar en la lista del día.
+// hoja con la lista: se tocan uno o varios y "Agregar (n)". Los alimentos pasan por un
+// paso para confirmar los gramos de cada uno (parte de su porción habitual; cambiarla no
+// toca el alimento guardado). Un plato guardado entra tal cual, con su nombre.
 // Todo pasa por Core.registrarComida (vía el store). Informa, no impide.
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import * as Core from "@nutreina/core";
-import type { Alimento, EntradaComida, Registro, Resultado } from "@nutreina/core";
+import type { Alimento, EntradaComida, Estado, Registro, Resultado } from "@nutreina/core";
 import { size, space } from "@nutreina/tokens";
 import type { Colores } from "../../tema";
-import { fmt } from "../../lib/formato";
+import { fmt, numero } from "../../lib/formato";
 import { Degradado } from "../navegacion";
 import { estilosBoton } from "./estilos";
 import type { Aporte, MenuVista } from "./useDia";
@@ -103,6 +103,10 @@ function Hoja<T>(p: {
   titulo: string; icono: string; datos: T[]; clave: (x: T) => string; vacio: string;
   filtrar: (x: T, q: string) => boolean; fila: (x: T) => React.ReactElement;
   elegidos: number; onAgregar: () => Promise<string | null>; onCerrar: () => void; b: B; c: Colores;
+  /** Texto del botón de abajo con la cantidad; por defecto "Agregar (n)". */
+  boton?: (n: number) => string;
+  /** En un paso de confirmación: flecha para volver en vez de la lupa. */
+  onVolver?: () => void;
 }) {
   const { b, c } = p;
   const insets = useSafeAreaInsets();
@@ -114,18 +118,25 @@ function Hoja<T>(p: {
   const lista = q ? p.datos.filter(x => p.filtrar(x, q)) : p.datos;
 
   return (
-    <View style={[b.fondoHoja, { paddingTop: insets.top + space.section }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[b.fondoHoja, { paddingTop: insets.top + space.section }]}>
       <Pressable style={b.velo2} onPress={p.onCerrar} accessibilityLabel="Cerrar" />
       <View style={b.hoja}>
         <View style={b.cabecera}>
           <Svg width={size.iconLarge} height={size.iconLarge} viewBox="0 0 24 24"><Path d={p.icono} fill={c.icon} /></Svg>
           <Text style={b.titulo} accessibilityRole="header">{p.titulo}</Text>
-          <Pressable onPress={() => { setBuscando(v => !v); setBusca(""); }} style={({ pressed }) => [b.lupa, pressed && b.presionado]}
-            accessibilityRole="button" accessibilityLabel={buscando ? "Dejar de buscar" : "Buscar"}>
-            <Ionicons name={buscando ? "close" : "search"} size={size.icon} color={c.icon} />
-          </Pressable>
+          {p.onVolver ? (
+            <Pressable onPress={p.onVolver} style={({ pressed }) => [b.lupa, pressed && b.presionado]}
+              accessibilityRole="button" accessibilityLabel="Volver a la lista">
+              <Ionicons name="arrow-back" size={size.icon} color={c.icon} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => { setBuscando(v => !v); setBusca(""); }} style={({ pressed }) => [b.lupa, pressed && b.presionado]}
+              accessibilityRole="button" accessibilityLabel={buscando ? "Dejar de buscar" : "Buscar"}>
+              <Ionicons name={buscando ? "close" : "search"} size={size.icon} color={c.icon} />
+            </Pressable>
+          )}
         </View>
-        {buscando && (
+        {buscando && !p.onVolver && (
           <TextInput style={b.busca} value={busca} onChangeText={setBusca} placeholder="Buscar" placeholderTextColor={c.muted}
             autoFocus autoCorrect={false} />
         )}
@@ -140,11 +151,11 @@ function Hoja<T>(p: {
             onPress={async () => { setEnviando(true); setError(await p.onAgregar()); setEnviando(false); }}
             style={({ pressed }) => [b.agregar, (!p.elegidos || enviando) && b.apagado, pressed && b.presionado]}
             accessibilityRole="button" accessibilityState={{ disabled: !p.elegidos }}>
-            <Text style={b.agregarTexto}>{p.elegidos ? `Agregar (${p.elegidos})` : "Agregar"}</Text>
+            <Text style={b.agregarTexto}>{p.boton ? p.boton(p.elegidos) : p.elegidos ? `Agregar (${p.elegidos})` : "Agregar"}</Text>
           </Pressable>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -186,21 +197,73 @@ function HojaAlimentos(p: {
   onCerrar: () => void; b: B; c: Colores;
 }) {
   const [elegidos, setElegidos] = useState<string[]>([]);
+  // Paso 2: confirmar los gramos de cada uno antes de anotar.
+  const [confirmando, setConfirmando] = useState(false);
   const lista = useMemo(() => [...p.alimentos].sort((x, y) => x.nombre.localeCompare(y.nombre, "es")).map(a => {
-    // La misma cuenta que se va a anotar: su porción, cocido.
+    // Su porción habitual, cocido: lo que se propone en la confirmación.
     const g = porcionDe(a);
     return { a, aporte: { gramos: g, ...Core.nutrientes(a, g, "cocido") } };
   }), [p.alimentos]);
   const alternar = (id: string) => setElegidos(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
+  const seleccion = elegidos.flatMap(id => { const a = p.alimentos.find(x => x.id === id); return a ? [a] : []; });
+
+  if (confirmando)
+    return <ConfirmarGramos alimentos={seleccion} onAnotar={p.onAgregar} onVolver={() => setConfirmando(false)} onCerrar={p.onCerrar} b={p.b} c={p.c} />;
+
   return (
     <Hoja titulo="Registrar alimentos" icono={MANZANA} datos={lista} clave={x => x.a.id}
       vacio="No hay alimentos todavía. Se crean en Plan → Alimentos." filtrar={(x, q) => normalizar(x.a.nombre).includes(q)}
       fila={x => <Fila nombre={x.a.nombre} aporte={x.aporte} marcado={elegidos.includes(x.a.id)} onPress={() => alternar(x.a.id)} b={p.b} c={p.c} />}
       elegidos={elegidos.length} onCerrar={p.onCerrar} b={p.b} c={p.c}
-      onAgregar={() => p.onAgregar(elegidos.flatMap(id => {
-        const a = p.alimentos.find(x => x.id === id);
-        return a ? [{ foodId: a.id, gramos: porcionDe(a), estado: "cocido" as const }] : [];
-      }))} />
+      onAgregar={async () => { setConfirmando(true); return null; }} />
+  );
+}
+
+/** Confirmar los gramos de lo elegido. Parte de la porción habitual; si se cambia, vale
+ * solo para este registro: el alimento guardado no se toca. Los valores se recalculan
+ * con Core.nutrientes, la misma cuenta que se anota. */
+function ConfirmarGramos(p: {
+  alimentos: Alimento[]; onAnotar: (entradas: Omit<EntradaComida, "fecha">[]) => Promise<string | null>;
+  onVolver: () => void; onCerrar: () => void; b: B; c: Colores;
+}) {
+  const { b, c } = p;
+  const [gramos, setGramos] = useState<Record<string, string>>(() => Object.fromEntries(p.alimentos.map(a => [a.id, String(porcionDe(a))])));
+  const [estados, setEstados] = useState<Record<string, Estado>>({});
+  return (
+    <Hoja titulo="Confirmar gramos" icono={MANZANA} datos={p.alimentos} clave={a => a.id} vacio="" filtrar={() => true}
+      onVolver={p.onVolver} boton={n => `Anotar (${n})`} elegidos={p.alimentos.length} onCerrar={p.onCerrar} b={b} c={c}
+      fila={a => {
+        const txt = gramos[a.id] ?? "";
+        const g = numero(txt);
+        const estado = estados[a.id] ?? "cocido";
+        const n = g > 0 ? Core.nutrientes(a, g, estado) : null;
+        return (
+          <View style={[b.fila, b.filaMarcada]}>
+            <View style={b.filaArriba}>
+              <Text style={b.nombre} numberOfLines={1}>{a.nombre}</Text>
+              <TextInput style={b.gramos} value={txt} onChangeText={t => setGramos(v => ({ ...v, [a.id]: t }))}
+                keyboardType="decimal-pad" selectTextOnFocus accessibilityLabel={`Gramos de ${a.nombre}`} />
+              <Text style={b.etiqueta}>g</Text>
+            </View>
+            {!!a.factorCocido && (
+              <View style={b.estados}>
+                {(["cocido", "crudo"] as const).map(v => (
+                  <Pressable key={v} onPress={() => setEstados(x => ({ ...x, [a.id]: v }))}
+                    style={[b.estadoBoton, estado === v && b.estadoOn]} accessibilityRole="radio" accessibilityState={{ selected: estado === v }}>
+                    <Text style={[b.etiqueta, estado === v && b.estadoOnTexto]}>{v === "cocido" ? "Cocido" : "Crudo"}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {n ? <Etiquetas a={{ gramos: g, ...n }} marcado b={b} /> : <Text style={b.etiqueta}>Escribe los gramos</Text>}
+          </View>
+        );
+      }}
+      onAgregar={async () => {
+        const malo = p.alimentos.find(a => !(numero(gramos[a.id] ?? "") > 0));
+        if (malo) return `Revisa los gramos de ${malo.nombre}`;
+        return p.onAnotar(p.alimentos.map(a => ({ foodId: a.id, gramos: numero(gramos[a.id] ?? ""), estado: estados[a.id] ?? "cocido" })));
+      }} />
   );
 }
 
