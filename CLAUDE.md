@@ -136,6 +136,11 @@ login, salvo que la persona decida otra cosa.
   comida (el formulario, el plato y los menús que antes estaban en Hoy) y Plan de la
   nutricionista; Nut → Datos. Hoy queda para ver el día; se va a anotar desde ahí con el
   botón redondo del diseño, eligiendo entre alimentos y platos ya creados.
+- Lista del día (diseño de Figma): por hora y con platos agrupados (`ListaDia`, sale de
+  `Core.agruparDia()`). Cada registro nuevo guarda `hora` ("HH:MM", la media hora más
+  cercana al anotar, `Core.horaRedondeada()` desde `entorno.ts`) y, si vino de un plato,
+  `plato: { id, nombre }`. Ambos son opcionales: los registros viejos no tienen hora y se
+  muestran primero con "—", sin inventarles una. Tocar un alimento muestra Editar/Quitar.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →

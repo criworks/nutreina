@@ -45,6 +45,7 @@ export function useDia() {
       metas: Core.metas(datos.profile),
       totales: Core.totalesDia(datos.log, fecha),
       registros: datos.log.filter(r => r.fecha === fecha),
+      bloques: Core.agruparDia(datos.log, fecha),
       plato,
       itemsPlato
     };

@@ -56,7 +56,7 @@ const color = {
 };
 
 // Medidas en píxeles (en React Native son puntos).
-const radius = { card: 14, control: 10, chip: 6, pill: 99 };
+const radius = { card: 14, control: 10, item: 8, chip: 6, pill: 99 };
 const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, page: 16, section: 32 };
 const size = {
   control: 46,      // alto mínimo de campos y botones: se toca con el pulgar
@@ -68,7 +68,9 @@ const size = {
   ringStroke: 10,
   chip: 16,         // chip de letra (P, C, G): ancho; el alto lo da el texto
   pill: 34,         // alto de botones píldora chicos ("Volver a hoy")
-  icon: 18          // íconos de los botones del encabezado
+  icon: 18,         // íconos de los botones del encabezado
+  iconSmall: 16,    // íconos dentro de una tarjeta (abrir/cerrar un plato)
+  timeColumn: 40    // columna de la hora en la lista del día
 };
 const font = {
   family: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',

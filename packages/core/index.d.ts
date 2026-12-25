@@ -47,7 +47,16 @@ export interface Registro {
   /** Falta solo en registros anteriores a la Fase 2 que no se pudieron congelar. */
   alimento?: FotoAlimento;
   corregidos?: string[];
+  /** "HH:MM" en que se anotó, redondeada a la media hora. Falta en registros anteriores. */
+  hora?: string;
+  /** Si se anotó como parte de un plato: los registros con el mismo id van juntos. */
+  plato?: { id: string; nombre: string };
 }
+
+export type ItemDia =
+  | { tipo: "alimento"; registro: Registro }
+  | { tipo: "plato"; plato: { id: string; nombre: string }; registros: Registro[] };
+export interface BloqueDia { hora: string | null; items: ItemDia[]; }
 
 export interface Totales { kcal: number; prot: number; carb: number; grasa: number; }
 export interface Nutrientes extends Totales { /** gramos cocidos */ g: number; }
@@ -92,7 +101,7 @@ export interface Simulacion {
 export interface ItemMenu { foodId: string; gramos: number; estado: Estado; }
 export interface Menu { id?: string; nombre: string; items: ItemMenu[]; }
 
-export interface EntradaComida { fecha: string; foodId: string; gramos: number | string; estado?: string; }
+export interface EntradaComida { fecha: string; foodId: string; gramos: number | string; estado?: string; hora?: string; plato?: { id: string; nombre: string }; }
 export interface CambiosRegistro {
   gramos?: number | string;
   fecha?: string;
@@ -111,6 +120,10 @@ export function nutrientes(alimento: Alimento | FotoAlimento, gramos: number, es
 export function nutrientesRegistro(r: Registro): Nutrientes | null;
 export function totalesDia(registros: Registro[], fecha: string): Totales;
 export function congelarRegistros(registros: Registro[], alimentos: Alimento[]): { registros: Registro[]; migrados: number; huerfanos: number };
+/** La media hora más cercana, "HH:MM" (nunca pasa de "23:30"). */
+export function horaRedondeada(horas: number, minutos: number): string;
+/** Lo anotado en un día por hora; los registros sin hora van primero (hora null). */
+export function agruparDia(registros: Registro[], fecha: string): BloqueDia[];
 export function simularPlato(totalesActuales: Totales, m: Pick<Metas, Macro>, items: ItemPlato[]): Simulacion;
 /** Único punto de entrada para anotar una comida. */
 export function registrarComida(entrada: EntradaComida, ctx: { alimentos: Alimento[]; id: string }): Resultado<Registro>;

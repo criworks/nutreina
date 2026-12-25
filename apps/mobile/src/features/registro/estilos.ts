@@ -109,3 +109,24 @@ export function estilosEncabezado(c: Colores) {
     presionado: { opacity: 0.6 }
   });
 }
+
+// Lista del día por hora (diseño de Figma).
+export function estilosLista(c: Colores) {
+  const metaTexto = { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium };
+  return StyleSheet.create({
+    lista: { gap: space.md, marginTop: space.page },
+    bloque: { flexDirection: "row", alignItems: "flex-start", gap: space.lg },
+    hora: { width: size.timeColumn, textAlign: "right", color: c.muted, fontSize: font.size.data, paddingTop: space.md },
+    columna: { flex: 1, minWidth: 0, gap: space.md },
+    tarjeta: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.xs },
+    cabezaPlato: { gap: space.xs },
+    alimento: { gap: space.xs },
+    nombreFila: { flexDirection: "row", alignItems: "center", gap: space.md },
+    nombre: { flex: 1, color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
+    meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
+    metaTexto,
+    macro: { flexDirection: "row", alignItems: "center", gap: space.xxs },
+    hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
+    acciones: { flexDirection: "row", gap: space.sm, marginTop: space.xs }
+  });
+}

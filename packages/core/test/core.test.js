@@ -298,3 +298,43 @@ test("el plan de la nutricionista sale como copia", () => {
   p.comidas[0].opciones.length = 0;
   assert.equal(C.planNutricionista().comidas[0].opciones.length, 17);
 });
+
+test("horaRedondeada: la media hora más cercana, sin pasar al día siguiente", () => {
+  assert.equal(C.horaRedondeada(8, 0), "08:00");
+  assert.equal(C.horaRedondeada(8, 14), "08:00");
+  assert.equal(C.horaRedondeada(8, 15), "08:30");
+  assert.equal(C.horaRedondeada(8, 44), "08:30");
+  assert.equal(C.horaRedondeada(8, 45), "09:00");
+  assert.equal(C.horaRedondeada(0, 5), "00:00");
+  assert.equal(C.horaRedondeada(23, 50), "23:30");
+});
+
+test("registrarComida guarda hora y plato si vienen, y los valida", () => {
+  const base = { fecha: "2026-12-25", foodId: "pollo", gramos: 120 };
+  const sin = C.registrarComida(base, { alimentos, id: "a" });
+  assert.ok(sin.ok);
+  assert.equal("hora" in sin.valor, false);
+  assert.equal("plato" in sin.valor, false);
+  const con = C.registrarComida({ ...base, hora: "09:30", plato: { id: "p1", nombre: " Bowl " } }, { alimentos, id: "b" });
+  assert.equal(con.valor.hora, "09:30");
+  assert.deepEqual(con.valor.plato, { id: "p1", nombre: "Bowl" });
+  assert.equal(C.registrarComida({ ...base, hora: "9:30" }, { alimentos, id: "c" }).ok, false);
+  assert.equal(C.registrarComida({ ...base, plato: { id: "p", nombre: "" } }, { alimentos, id: "d" }).ok, false);
+});
+
+test("agruparDia: bloques por hora, platos juntos y lo viejo sin hora primero", () => {
+  const r = (id, extra) => ({ id, fecha: "2026-12-25", foodId: "pollo", gramos: 100, estado: "cocido", ...extra });
+  const log = [
+    r("1", { hora: "09:30" }),
+    r("2", { hora: "08:00", plato: { id: "p", nombre: "Bowl" } }),
+    r("3"),
+    r("4", { hora: "08:00", plato: { id: "p", nombre: "Bowl" } }),
+    r("5", { hora: "08:00" }),
+    { ...r("6", { hora: "08:00" }), fecha: "2026-12-24" }
+  ];
+  const b = C.agruparDia(log, "2026-12-25");
+  assert.deepEqual(b.map(x => x.hora), [null, "08:00", "09:30"]);
+  assert.deepEqual(b[1].items.map(it => it.tipo), ["plato", "alimento"]);
+  assert.deepEqual(b[1].items[0].registros.map(x => x.id), ["2", "4"]);
+  assert.equal(b[0].items[0].registro.id, "3");
+});

@@ -160,7 +160,11 @@
   /* ---------- Escritura ---------- */
 
   // Único punto de entrada para anotar una comida.
-  // entrada: { fecha, foodId, gramos, estado } ; ctx: { alimentos, id }
+  // entrada: { fecha, foodId, gramos, estado, hora?, plato? } ; ctx: { alimentos, id }
+  // hora: "HH:MM" en que se anotó (la app la redondea con horaRedondeada).
+  // plato: { id, nombre } si el alimento se anotó como parte de un plato; los registros
+  // con el mismo plato.id se muestran juntos. Ambos son opcionales: los registros
+  // viejos no los tienen y siguen valiendo igual.
   function registrarComida(entrada, ctx) {
     const errores = [], advertencias = [];
     const alimento = ctx.alimentos.find(a => a.id === entrada.foodId);
@@ -170,12 +174,53 @@
     if (!alimento) errores.push("Elige un alimento");
     if (!isFinite(gramos) || gramos <= 0 || gramos > GRAMOS_MAX) errores.push("Ingresa gramos válidos");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha || "")) errores.push("Fecha no válida");
+    if (entrada.hora != null && !esHora(entrada.hora)) errores.push("Hora no válida");
+    const plato = entrada.plato;
+    if (plato != null && !(plato && typeof plato.id === "string" && plato.id && typeof plato.nombre === "string" && plato.nombre.trim()))
+      errores.push("Plato no válido");
     if (alimento && estado === "crudo" && !alimento.factorCocido) {
       estado = "cocido";
       advertencias.push("Este alimento no tiene factor crudo→cocido; se anotó como cocido");
     }
-    return resultado(errores, advertencias, alimento &&
-      { id: ctx.id, fecha: entrada.fecha, foodId: entrada.foodId, gramos, estado, alimento: fotoAlimento(alimento) });
+    const r = alimento && { id: ctx.id, fecha: entrada.fecha, foodId: entrada.foodId, gramos, estado, alimento: fotoAlimento(alimento) };
+    if (r && entrada.hora != null) r.hora = entrada.hora;
+    if (r && plato != null) r.plato = { id: plato.id, nombre: plato.nombre.trim() };
+    return resultado(errores, advertencias, r);
+  }
+
+  /* ---------- Hora y lista del día ---------- */
+
+  const esHora = h => typeof h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+  const dosDigitos = n => String(n).padStart(2, "0");
+
+  // La hora que se guarda al anotar: la media hora más cercana ("08:00", "08:30").
+  // Lo que pasa de las 23:45 se queda en "23:30", para no cambiar de día.
+  // Recibe horas y minutos (no lee el reloj).
+  function horaRedondeada(horas, minutos) {
+    const total = Math.min(Math.round((horas * 60 + minutos) / 30) * 30, 23 * 60 + 30);
+    return `${dosDigitos(Math.floor(total / 60))}:${dosDigitos(total % 60)}`;
+  }
+
+  // Lo anotado en un día, como lo muestra Hoy: bloques por hora (de la más temprana a
+  // la más tarde) y, dentro de cada uno, alimentos sueltos y platos (los registros con
+  // el mismo plato.id juntos), en el orden en que se anotaron. Los registros sin hora
+  // (anteriores a este cambio) van en un bloque con hora null, al principio.
+  function agruparDia(registros, fecha) {
+    const bloques = new Map();
+    for (const r of registros) {
+      if (r.fecha !== fecha) continue;
+      const hora = esHora(r.hora) ? r.hora : null;
+      if (!bloques.has(hora)) bloques.set(hora, []);
+      const items = bloques.get(hora);
+      const pid = r.plato && r.plato.id;
+      const previo = pid ? items.find(it => it.tipo === "plato" && it.plato.id === pid) : null;
+      if (previo) previo.registros.push(r);
+      else if (pid) items.push({ tipo: "plato", plato: { id: pid, nombre: r.plato.nombre }, registros: [r] });
+      else items.push({ tipo: "alimento", registro: r });
+    }
+    return [...bloques.entries()]
+      .sort(([a], [b]) => (a === b ? 0 : a === null ? -1 : b === null ? 1 : a < b ? -1 : 1))
+      .map(([hora, items]) => ({ hora, items }));
   }
 
   // Corrige un registro ya anotado, de a uno. cambios puede traer gramos, estado,
@@ -382,5 +427,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, GRAMOS_MAX };
 });
