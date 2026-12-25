@@ -4,7 +4,7 @@
 // Sin reintentos: si guardar falla, se vuelve a lo que había y se informa.
 import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
-import type { CambiosRegistro, EntradaComida, Peso, Registro, Resultado } from "@nutreina/core";
+import type { Alimento, CambiosRegistro, EntradaComida, ItemMenu, MenuGuardado, Peso, Registro, Resultado } from "@nutreina/core";
 import { cargar, guardar, type DatosTelefono, type ItemPlatoGuardado } from "./almacen";
 import { horaAnotacion, nuevoId } from "./entorno";
 
@@ -201,6 +201,47 @@ export async function anotarAlimentos(entradas: EntradaComida[]): Promise<Result
 export async function borrarMenu(id: string): Promise<boolean> {
   if (estado.fase !== "listo") return false;
   return escribir({ menus: estado.datos.menus.filter(m => m.id !== id) });
+}
+
+/* ---------- Catálogo: alimentos y platos que se crean antes, para anotar desde Hoy ---------- */
+// Editar o borrar un alimento afecta solo lo que se anote después (Fase 2): cada registro
+// ya guardó su copia congelada. Un plato guarda alimento, gramos y estado, no nutrientes.
+
+export type CamposAlimento = Parameters<typeof Core.validarAlimento>[0];
+const mismoNombre = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Crea un alimento (sin id) o reemplaza los valores de uno existente. Pasa por Core.validarAlimento. */
+export async function guardarAlimento(campos: CamposAlimento, id?: string): Promise<Resultado<Alimento>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const r = Core.validarAlimento(campos);
+  if (!r.ok || !r.valor) return { ...r, valor: null };
+  const { foods } = estado.datos;
+  if (foods.some(a => a.id !== id && mismoNombre(a.nombre, r.valor!.nombre))) return falla("Ya tienes un alimento con ese nombre");
+  if (id && !foods.some(a => a.id === id)) return falla("Ese alimento ya no existe");
+  const alimento: Alimento = { id: id ?? nuevoId(), ...r.valor };
+  const ok = await escribir({ foods: id ? foods.map(a => (a.id === id ? alimento : a)) : [...foods, alimento] });
+  return ok ? { ...r, valor: alimento } : falla("No se pudo guardar en el teléfono");
+}
+
+/** Borra un alimento del catálogo. Lo ya anotado se mantiene con sus valores; en los platos
+ * que lo usan queda marcado como que ya no existe, igual que en la web. */
+export async function borrarAlimento(id: string): Promise<boolean> {
+  if (estado.fase !== "listo") return false;
+  return escribir({ foods: estado.datos.foods.filter(a => a.id !== id) });
+}
+
+/** Crea o edita un plato (menú) con sus alimentos. Pasa por Core.validarMenu. Otro plato
+ * con el mismo nombre no se pisa: se avisa. */
+export async function guardarPlato(plato: { id?: string; nombre: string; items: ItemMenu[] }): Promise<Resultado<MenuGuardado>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const { menus, foods } = estado.datos;
+  if (menus.some(m => m.id !== plato.id && mismoNombre(m.nombre, plato.nombre))) return falla("Ya tienes un plato con ese nombre");
+  const id = plato.id ?? nuevoId();
+  const r = Core.validarMenu({ ...plato, id }, { alimentos: foods, menus });
+  if (!r.ok || !r.valor) return { ...r, valor: null };
+  const menu: MenuGuardado = { ...r.valor, id };
+  const ok = await escribir({ menus: plato.id ? menus.map(m => (m.id === id ? menu : m)) : [...menus, menu] });
+  return ok ? { ...r, valor: menu } : falla("No se pudo guardar en el teléfono");
 }
 
 /* ---------- Peso ---------- */

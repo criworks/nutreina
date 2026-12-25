@@ -158,11 +158,17 @@ login, salvo que la persona decida otra cosa.
   `registrarComida()`). Un alimento entra con su `porcion` (o 100 g) y cocido; un menú entra
   tal cual con su nombre como plato. Gramos o crudo/cocido se corrigen después con Editar. "Anotar plato" del borrador en
   Registrar comida agrupa como "Plato".
+- Alimentos y platos (2026-12-25, pedido por la persona): Plan → **Alimentos** crea, edita y
+  borra alimentos (`Core.validarAlimento()`; nombre repetido se avisa) y Plan → **Platos** arma
+  platos con ellos (son los menús, `nt_menus`, por `Core.validarMenu()`; otro plato con el mismo
+  nombre no se pisa, se avisa). Feature `src/features/catalogo/`. Como en la web, editar o borrar
+  un alimento no toca lo anotado; en un plato, el alimento borrado queda como "ya no existe" y se
+  quita al guardarlo. Hoy → Alimentos/Platos anota desde estas listas.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →
-  editar (hecho) → menús (hecho) → Plan (hecho) → alimentos, perfil, de a una por PR. Lo que la móvil todavía no
-  tiene (perfil, alimentos propios) se mantiene al importar y vuelve a salir al
+  editar (hecho) → menús (hecho) → Plan (hecho) → alimentos y platos (hecho) → perfil. Lo que la móvil todavía no
+  tiene (perfil) se mantiene al importar y vuelve a salir al
   exportar, así que se puede ir y volver entre web y teléfono sin perder nada.
 
 ## Fases 7–8 — Revisión y entrega

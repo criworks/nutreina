@@ -6,7 +6,8 @@ teléfono, con las mismas claves `nt_*` que la web.
 
 Tiene tres pestañas, en el orden del diseño: **Nut**, con **Datos** adentro (importar el
 respaldo JSON de la web y exportar uno desde el teléfono); **Plan**, que abre como menú
-con **Registrar comida** (buscar un alimento, armar el plato, menús) y **Plan de la
+con **Alimentos** (crear, editar y borrar los alimentos que se anotan desde Hoy),
+**Platos** (armarlos con esos alimentos), **Registrar comida** (buscar un alimento, armar el plato, menús) y **Plan de la
 nutricionista** (InBody, peso y pauta); y **Hoy**, la que abre la app, con el día anotado.
 
 ## Probarla en tu teléfono (sin compilar nada)
