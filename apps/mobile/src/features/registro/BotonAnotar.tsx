@@ -194,7 +194,7 @@ function HojaAlimentos(p: {
   const alternar = (id: string) => setElegidos(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
   return (
     <Hoja titulo="Registrar alimentos" icono={MANZANA} datos={lista} clave={x => x.a.id}
-      vacio="No hay alimentos todavía." filtrar={(x, q) => normalizar(x.a.nombre).includes(q)}
+      vacio="No hay alimentos todavía. Se crean en Plan → Alimentos." filtrar={(x, q) => normalizar(x.a.nombre).includes(q)}
       fila={x => <Fila nombre={x.a.nombre} aporte={x.aporte} marcado={elegidos.includes(x.a.id)} onPress={() => alternar(x.a.id)} b={p.b} c={p.c} />}
       elegidos={elegidos.length} onCerrar={p.onCerrar} b={p.b} c={p.c}
       onAgregar={() => p.onAgregar(elegidos.flatMap(id => {
@@ -210,7 +210,7 @@ function HojaPlatos(p: { menus: MenuVista[]; onAgregar: (m: MenuVista[]) => Prom
   const alternar = (id: string) => setElegidos(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
   return (
     <Hoja titulo="Registrar platos" icono={BOWL} datos={p.menus} clave={m => m.id}
-      vacio={'Todavía no hay platos. Se arman en Plan → Registrar comida: junta alimentos en el plato y "Guardar menú".'}
+      vacio="Todavía no hay platos. Se arman en Plan → Platos."
       filtrar={(m, q) => normalizar(m.nombre).includes(q)}
       fila={m => {
         const marcado = elegidos.includes(m.id);
