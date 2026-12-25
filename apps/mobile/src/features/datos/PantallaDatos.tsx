@@ -54,9 +54,8 @@ export function PantallaDatos() {
   }
 
   return (
-    <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
+    <SafeAreaView style={e.pantalla} edges={["left", "right"]}>
       <ScrollView contentContainerStyle={e.contenido}>
-        <Text style={e.titulo}>Datos</Text>
         <Text style={e.secundario}>Todo se guarda solo en este teléfono.</Text>
 
         <View style={e.tarjeta}>

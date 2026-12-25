@@ -1,15 +1,16 @@
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTema } from "../tema";
+import { IconoPestana } from "../features/navegacion";
 
-type Icono = keyof typeof Ionicons.glyphMap;
+// Hoy es la pantalla con la que abre la app, aunque en la barra vaya a la derecha.
+export const unstable_settings = { initialRouteName: "index" };
 
 export default function Layout() {
   const { c, modo } = useTema();
   // El color del ícono sale de los tokens, igual que el texto de la pestaña.
-  const icono = (nombre: Icono) => ({ focused, size }: { focused: boolean; size: number }) =>
-    <Ionicons name={nombre} color={focused ? c.accent : c.muted} size={size} />;
+  const icono = (nombre: "nut" | "plan" | "hoy") => ({ focused, size }: { focused: boolean; size: number }) =>
+    <IconoPestana nombre={nombre} color={focused ? c.accent : c.muted} tamano={size} />;
   return (
     <>
       <StatusBar style={modo === "dark" ? "light" : "dark"} />
@@ -22,9 +23,10 @@ export default function Layout() {
           tabBarInactiveTintColor: c.muted
         }}
       >
-        <Tabs.Screen name="index" options={{ title: "Hoy", tabBarIcon: icono("today-outline") }} />
-        <Tabs.Screen name="plan" options={{ title: "Plan", tabBarIcon: icono("body-outline") }} />
-        <Tabs.Screen name="datos" options={{ title: "Datos", tabBarIcon: icono("save-outline") }} />
+        {/* Orden del diseño: Nut, Plan y Hoy. */}
+        <Tabs.Screen name="nut" options={{ title: "Nut", tabBarIcon: icono("nut") }} />
+        <Tabs.Screen name="plan" options={{ title: "Plan", tabBarIcon: icono("plan") }} />
+        <Tabs.Screen name="index" options={{ title: "Hoy", tabBarIcon: icono("hoy") }} />
       </Tabs>
     </>
   );

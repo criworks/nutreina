@@ -4,9 +4,10 @@ Expo + React Native + TypeScript estricto. Usa `@nutreina/core` (las mismas cuen
 que la web) y `@nutreina/tokens` (los mismos colores). Los datos quedan solo en el
 teléfono, con las mismas claves `nt_*` que la web.
 
-Por ahora tiene tres pestañas: **Hoy**, para registrar una comida o armar el plato antes
-de comer; **Plan**, con el InBody, el registro de peso y la pauta de la nutricionista;
-y **Datos**, para importar el respaldo JSON de la web y exportar uno desde el teléfono.
+Tiene tres pestañas, en el orden del diseño: **Nut**, con **Datos** adentro (importar el
+respaldo JSON de la web y exportar uno desde el teléfono); **Plan**, que abre como menú
+con **Registrar comida** (buscar un alimento, armar el plato, menús) y **Plan de la
+nutricionista** (InBody, peso y pauta); y **Hoy**, la que abre la app, con el día anotado.
 
 ## Probarla en tu teléfono (sin compilar nada)
 
@@ -27,7 +28,7 @@ Necesitas Node 22 en tu computador y la app **Expo Go** en el teléfono
 
 Lo que anotes ahí queda guardado dentro de Expo Go, separado de tu `nutricion.html`.
 Para llevar tu historial: en la web, Datos → Exportar JSON; pasa el archivo al teléfono;
-en la app, Datos → Importar respaldo. Para volver, Datos → Exportar respaldo en la app e
+en la app, Nut → Datos → Importar respaldo. Para volver, Nut → Datos → Exportar respaldo en la app e
 Importar en la web.
 
 ## Instalarla como app propia (Android, APK)

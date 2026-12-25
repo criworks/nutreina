@@ -10,6 +10,8 @@ export function estilos(c: Colores) {
   return StyleSheet.create({
     pantalla: { flex: 1, backgroundColor: c.bg },
     contenido: { padding: space.page, paddingBottom: space.page * 2, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
+    // Hoy: espacio abajo para que el botón redondo no tape lo último de la lista.
+    conBoton: { paddingBottom: size.fab + space.page * 2 },
     subtitulo: { color: c.ink, fontSize: font.size.body, fontWeight: font.weight.bold, marginBottom: space.lg },
     texto,
     negrita: { fontWeight: font.weight.semibold },
@@ -107,5 +109,50 @@ export function estilosEncabezado(c: Colores) {
     pildoraTexto: { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium },
     icono: { padding: space.md, borderRadius: radius.pill },
     presionado: { opacity: 0.6 }
+  });
+}
+
+// Lista del día por hora (diseño de Figma).
+export function estilosLista(c: Colores) {
+  const metaTexto = { color: c.muted, fontSize: font.size.caption, fontWeight: font.weight.medium };
+  return StyleSheet.create({
+    lista: { gap: space.md, marginTop: space.page },
+    bloque: { flexDirection: "row", alignItems: "flex-start", gap: space.lg },
+    hora: { width: size.timeColumn, textAlign: "right", color: c.muted, fontSize: font.size.data, paddingTop: space.md },
+    columna: { flex: 1, minWidth: 0, gap: space.md },
+    tarjeta: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.xs },
+    cabezaPlato: { gap: space.xs },
+    alimento: { gap: space.xs },
+    nombreFila: { flexDirection: "row", alignItems: "center", gap: space.md },
+    nombre: { flex: 1, color: c.ink, fontSize: font.size.data, fontWeight: font.weight.bold },
+    meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
+    metaTexto,
+    macro: { flexDirection: "row", alignItems: "center", gap: space.xxs },
+    hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
+    acciones: { flexDirection: "row", gap: space.sm, marginTop: space.xs }
+  });
+}
+
+// Botón redondo de Hoy y sus hojas (diseño de Figma).
+export function estilosBoton(c: Colores) {
+  return StyleSheet.create({
+    velo: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.bg, opacity: 0.85 },
+    zona: { position: "absolute", right: space.page, bottom: space.page, alignItems: "flex-end", gap: space.md },
+    opciones: { alignItems: "flex-end", gap: space.md, paddingRight: space.sm },
+    opcion: { flexDirection: "row", alignItems: "center", gap: space.md },
+    opcionTexto: { color: c.ink, fontSize: font.size.caption, fontWeight: font.weight.medium },
+    opcionIcono: {
+      width: size.pill, height: size.pill, borderRadius: radius.pill, backgroundColor: c.card,
+      alignItems: "center", justifyContent: "center"
+    },
+    principal: {
+      width: size.fab, height: size.fab, borderRadius: radius.pill, backgroundColor: c.accent,
+      alignItems: "center", justifyContent: "center"
+    },
+    presionado: { opacity: 0.85 },
+    hoja: { flex: 1, padding: space.page, width: "100%", maxWidth: size.maxWidth, alignSelf: "center" },
+    cabecera: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.xl },
+    titulo: { flex: 1, color: c.ink, fontSize: font.size.title, fontWeight: font.weight.medium },
+    cerrar: { padding: space.md, borderRadius: radius.pill }
   });
 }

@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
 import type { CambiosRegistro, EntradaComida, Peso, Registro, Resultado } from "@nutreina/core";
 import { cargar, guardar, type DatosTelefono, type ItemPlatoGuardado } from "./almacen";
-import { nuevoId } from "./entorno";
+import { horaAnotacion, nuevoId } from "./entorno";
 
 type Estado =
   | { fase: "cargando"; datos: null }
@@ -56,7 +56,8 @@ function pick(d: DatosTelefono, cambio: Partial<DatosTelefono>): Partial<DatosTe
 
 export async function anotarComida(entrada: EntradaComida): Promise<Resultado<Registro>> {
   if (estado.fase !== "listo") return falla("Todavía cargando");
-  const r = Core.registrarComida(entrada, { alimentos: estado.datos.foods, id: nuevoId() });
+  // La hora es la del momento en que se anota, redondeada a la media hora.
+  const r = Core.registrarComida({ hora: horaAnotacion(), ...entrada }, { alimentos: estado.datos.foods, id: nuevoId() });
   if (!r.ok || !r.valor) return r;
   const ok = await escribir({ log: [...estado.datos.log, r.valor] });
   return ok ? r : falla("No se pudo guardar en el teléfono");
@@ -112,7 +113,11 @@ export async function vaciarPlato(): Promise<boolean> {
 export async function anotarPlato(fecha: string): Promise<{ anotados: number; quedaron: number; ok: boolean }> {
   if (estado.fase !== "listo") return { anotados: 0, quedaron: 0, ok: false };
   const { foods, plate, log } = estado.datos;
-  const rs = plate.map(it => Core.registrarComida({ fecha, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
+  // Todo el plato queda junto (mismo plato.id) y a la misma hora. El borrador no tiene
+  // nombre, así que se anota como "Plato".
+  const hora = horaAnotacion();
+  const plato = { id: nuevoId(), nombre: "Plato" };
+  const rs = plate.map(it => Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
   const nuevos = rs.flatMap(r => (r.ok && r.valor ? [r.valor] : []));
   const quedan = plate.filter((_, i) => !rs[i]?.ok);
   const ok = await escribir({ log: [...log, ...nuevos], plate: quedan });
@@ -145,6 +150,23 @@ export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: n
     .map(it => ({ id: nuevoId(), foodId: it.foodId, gramos: it.gramos, estado: it.estado }));
   const ok = await escribir({ plate: [...plate, ...items] });
   return { ok, cargados: ok ? items.length : 0, omitidos: m.items.length - items.length };
+}
+
+/** Anota un plato guardado (menú) tal cual, desde Hoy: cada alimento por
+ * Core.registrarComida, todos juntos con el nombre del plato y la misma hora.
+ * Se calcula con los valores actuales de los alimentos; los que ya no existen se omiten. */
+export async function anotarMenu(id: string, fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
+  if (estado.fase !== "listo") return { ok: false, anotados: 0, omitidos: 0 };
+  const { menus, foods, log } = estado.datos;
+  const m = menus.find(x => x.id === id);
+  if (!m) return { ok: false, anotados: 0, omitidos: 0 };
+  const hora = horaAnotacion();
+  const plato = { id: nuevoId(), nombre: m.nombre };
+  const rs = m.items.map(it => Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
+  const nuevos = rs.flatMap(r => (r.ok && r.valor ? [r.valor] : []));
+  if (!nuevos.length) return { ok: false, anotados: 0, omitidos: m.items.length };
+  const ok = await escribir({ log: [...log, ...nuevos] });
+  return { ok, anotados: ok ? nuevos.length : 0, omitidos: m.items.length - nuevos.length };
 }
 
 export async function borrarMenu(id: string): Promise<boolean> {

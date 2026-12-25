@@ -108,7 +108,7 @@ login, salvo que la persona decida otra cosa.
   comidas entran por `Core.registrarComida()`; sin reintentos: si guardar falla, se
   revierte y se informa.
 - Respaldo: `Core.armarRespaldo()` / `Core.leerRespaldo()` arman y leen el mismo JSON
-  en la web y en el teléfono (pestaña Datos: importar con el selector de archivos,
+  en la web y en el teléfono (Nut → Datos: importar con el selector de archivos,
   exportar con el menú de compartir). Una prueba de replay compara la lectura con la
   importación vieja de la web.
 - Revisión: la persona en su teléfono con Expo Go (`npx expo start`); app instalable
@@ -121,7 +121,7 @@ login, salvo que la persona decida otra cosa.
   valores por 100 g de ese registro) y marca "editado".
 - Menús (hecho): "Guardar menú" en el plato en armado (por `Core.validarMenu()`, mismo
   nombre = reemplaza), tarjeta Menús en Hoy con "Al plato" y "Borrar". Clave `nt_menus`.
-- Plan (hecho): pestaña con el InBody, el registro de peso y la pauta con sus opciones de
+- Plan (hecho): pantalla Plan → Plan de la nutricionista, con el InBody, el registro de peso y la pauta con sus opciones de
   comida. El InBody y la pauta son **datos de la nutricionista en el core**
   (`Core.planNutricionista()`), no cálculos; una prueba falla si la pestaña Plan de la web
   dice otra cosa. El peso entra por `Core.registrarPeso()` (un peso a mano por día; el del
@@ -131,6 +131,20 @@ login, salvo que la persona decida otra cosa.
 - Rediseño desde Figma (en curso, de a una pieza): la card de métricas de Hoy (`MetricasDia`)
   y el encabezado (`EncabezadoDia`, con "Volver a hoy" en otro día) ya siguen el diseño en estructura; colores y design system vienen después. Gráficos sin
   librería: barras con `View` y el anillo con `react-native-svg` (viene en Expo Go).
+- Navegación (2026-12-25, pedida por la persona): pestañas Nut, Plan y Hoy (en ese orden;
+  la app abre en Hoy). Plan y Nut abren como menú (`ListaOpciones`): Plan → Registrar
+  comida (el formulario, el plato y los menús que antes estaban en Hoy) y Plan de la
+  nutricionista; Nut → Datos. Hoy queda para ver el día; se va a anotar desde ahí con el
+  botón redondo del diseño, eligiendo entre alimentos y platos ya creados.
+- Lista del día (diseño de Figma): por hora y con platos agrupados (`ListaDia`, sale de
+  `Core.agruparDia()`). Cada registro nuevo guarda `hora` ("HH:MM", la media hora más
+  cercana al anotar, `Core.horaRedondeada()` desde `entorno.ts`) y, si vino de un plato,
+  `plato: { id, nombre }`. Ambos son opcionales: los registros viejos no tienen hora y se
+  muestran primero con "—", sin inventarles una. Tocar un alimento muestra Editar/Quitar.
+- Anotar desde Hoy (diseño de Figma): botón redondo con "Alimentos" (elegir, gramos,
+  crudo/cocido → `registrarComida()`) y "Platos" (un menú guardado se anota tal cual con
+  su nombre como plato, `anotarMenu()` en el store). "Anotar plato" del borrador en
+  Registrar comida agrupa como "Plato".
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →
