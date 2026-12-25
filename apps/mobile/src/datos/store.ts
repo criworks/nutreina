@@ -152,6 +152,23 @@ export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: n
   return { ok, cargados: ok ? items.length : 0, omitidos: m.items.length - items.length };
 }
 
+/** Anota un plato guardado (menú) tal cual, desde Hoy: cada alimento por
+ * Core.registrarComida, todos juntos con el nombre del plato y la misma hora.
+ * Se calcula con los valores actuales de los alimentos; los que ya no existen se omiten. */
+export async function anotarMenu(id: string, fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
+  if (estado.fase !== "listo") return { ok: false, anotados: 0, omitidos: 0 };
+  const { menus, foods, log } = estado.datos;
+  const m = menus.find(x => x.id === id);
+  if (!m) return { ok: false, anotados: 0, omitidos: 0 };
+  const hora = horaAnotacion();
+  const plato = { id: nuevoId(), nombre: m.nombre };
+  const rs = m.items.map(it => Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
+  const nuevos = rs.flatMap(r => (r.ok && r.valor ? [r.valor] : []));
+  if (!nuevos.length) return { ok: false, anotados: 0, omitidos: m.items.length };
+  const ok = await escribir({ log: [...log, ...nuevos] });
+  return { ok, anotados: ok ? nuevos.length : 0, omitidos: m.items.length - nuevos.length };
+}
+
 export async function borrarMenu(id: string): Promise<boolean> {
   if (estado.fase !== "listo") return false;
   return escribir({ menus: estado.datos.menus.filter(m => m.id !== id) });

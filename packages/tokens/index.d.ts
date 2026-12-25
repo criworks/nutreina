@@ -6,7 +6,7 @@ export const paleta: Readonly<Record<string, string>>;
 export const color: Readonly<Record<Tema, Readonly<Record<ColorSemantico, string>>>>;
 export const radius: Readonly<{ card: number; control: number; item: number; chip: number; pill: number }>;
 export const space: Readonly<{ xxs: number; xs: number; sm: number; md: number; lg: number; xl: number; xxl: number; page: number; section: number }>;
-export const size: Readonly<{ control: number; iconButton: number; maxWidth: number; barHeight: number; barThin: number; ring: number; ringStroke: number; chip: number; pill: number; icon: number; iconSmall: number; timeColumn: number }>;
+export const size: Readonly<{ control: number; iconButton: number; maxWidth: number; barHeight: number; barThin: number; ring: number; ringStroke: number; chip: number; pill: number; icon: number; iconSmall: number; iconLarge: number; fab: number; timeColumn: number }>;
 export const font: Readonly<{
   family: string;
   lineHeight: number;

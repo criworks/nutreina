@@ -1,5 +1,6 @@
 // Hoy: el día anotado. Arriba el encabezado y las métricas; abajo lo registrado.
-// Registrar una comida vive ahora en Plan → Registrar comida.
+// Se anota con el botón redondo (alimentos o platos ya creados); el formulario completo
+// (buscar, armar el plato, menús) está en Plan → Registrar comida.
 // La app informa, no impide: pasarse de la meta se muestra en color, nunca bloquea.
 import { useMemo, useState } from "react";
 import { ScrollView, Text } from "react-native";
@@ -8,6 +9,7 @@ import { useTema } from "../../tema";
 import { useDia } from "./useDia";
 import { estilos } from "./estilos";
 import { ListaDia } from "./ListaDia";
+import { BotonAnotar } from "./BotonAnotar";
 import { MetricasDia } from "./MetricasDia";
 import { EncabezadoDia } from "./EncabezadoDia";
 
@@ -23,11 +25,11 @@ export function PantallaHoy() {
   function cambiarDia(ir: () => void) { ir(); setAbierto(null); setAvisoLista(null); }
 
   if (dia.error) return <SafeAreaView style={e.pantalla}><Text style={e.vacio}>{dia.error}</Text></SafeAreaView>;
-  if (dia.cargando || !dia.metas || !dia.totales || !dia.bloques) return <SafeAreaView style={e.pantalla} />;
+  if (dia.cargando || !dia.metas || !dia.totales || !dia.bloques || !dia.menus) return <SafeAreaView style={e.pantalla} />;
 
   return (
     <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={e.contenido}>
+      <ScrollView contentContainerStyle={[e.contenido, e.conBoton]}>
         <EncabezadoDia
           fecha={dia.fecha} esHoy={dia.esHoy} c={t.c}
           onAnterior={() => cambiarDia(() => dia.irA(-1))}
@@ -42,6 +44,8 @@ export function PantallaHoy() {
           e={e} c={t.c}
         />
       </ScrollView>
+      <BotonAnotar alimentos={dia.alimentos} menus={dia.menus} onAnotar={dia.anotar} onAnotarMenu={dia.anotarMenu}
+        onAviso={a => { setAbierto(null); setAvisoLista(a); }} e={e} c={t.c} />
     </SafeAreaView>
   );
 }

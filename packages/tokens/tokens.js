@@ -70,6 +70,8 @@ const size = {
   pill: 34,         // alto de botones píldora chicos ("Volver a hoy")
   icon: 18,         // íconos de los botones del encabezado
   iconSmall: 16,    // íconos dentro de una tarjeta (abrir/cerrar un plato)
+  iconLarge: 24,    // íconos del botón redondo de Hoy y sus opciones
+  fab: 48,          // botón redondo de Hoy
   timeColumn: 40    // columna de la hora en la lista del día
 };
 const font = {

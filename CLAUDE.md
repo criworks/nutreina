@@ -141,6 +141,10 @@ login, salvo que la persona decida otra cosa.
   cercana al anotar, `Core.horaRedondeada()` desde `entorno.ts`) y, si vino de un plato,
   `plato: { id, nombre }`. Ambos son opcionales: los registros viejos no tienen hora y se
   muestran primero con "—", sin inventarles una. Tocar un alimento muestra Editar/Quitar.
+- Anotar desde Hoy (diseño de Figma): botón redondo con "Alimentos" (elegir, gramos,
+  crudo/cocido → `registrarComida()`) y "Platos" (un menú guardado se anota tal cual con
+  su nombre como plato, `anotarMenu()` en el store). "Anotar plato" del borrador en
+  Registrar comida agrupa como "Plato".
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import * as Core from "@nutreina/core";
 import type { Alimento, EntradaComida, ItemPlato } from "@nutreina/core";
-import { agregarAlPlato, anotarComida, anotarPlato, borrarMenu, cargarMenu, editarRegistro, guardarMenu, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
+import { agregarAlPlato, anotarComida, anotarMenu, anotarPlato, borrarMenu, cargarMenu, editarRegistro, guardarMenu, quitarDelPlato, quitarRegistro, useDatos, vaciarPlato } from "../../datos/store";
 import type { ItemPlatoGuardado } from "../../datos/almacen";
 import { correrFecha, hoyISO } from "../../datos/entorno";
 
@@ -67,6 +67,7 @@ export function useDia() {
     quitarDelPlato,
     vaciarPlato,
     anotarPlato: () => anotarPlato(fecha),
+    anotarMenu: (id: string) => anotarMenu(id, fecha),
     guardarMenu,
     cargarMenu,
     borrarMenu
