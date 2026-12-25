@@ -1,7 +1,7 @@
 // Barra de abajo como en el diseño de Figma: los íconos de Nut, Plan y Hoy a la izquierda,
 // sin texto, y el activo dentro de una píldora blanca. Va encima del contenido, sobre un
 // degradado del color de fondo, para que la lista se desvanezca al pasar por debajo.
-// El botón redondo de Hoy no es parte de la barra: lo dibuja Hoy en la misma fila.
+// A la derecha va el botón de acción de la pantalla (el redondo de Hoy), si tiene uno.
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { radius, size, space } from "@nutreina/tokens";
 import { useTema, type Colores } from "../../tema";
 import { IconoPestana } from "./iconos";
+import { useAccionActual } from "./accion";
 
 const ICONOS: Record<string, "nut" | "plan" | "hoy"> = { nut: "nut", plan: "plan", index: "hoy" };
 
@@ -22,6 +23,7 @@ export function BarraPestanas({ state, descriptors, navigateToTab }: BottomTabBa
   const { c } = useTema();
   const e = useMemo(() => estilos(c), [c]);
   const abajo = useSafeAreaInsets().bottom;
+  const accion = useAccionActual();
   return (
     <View style={[e.barra, { paddingBottom: space.bar + abajo }]} pointerEvents="box-none">
       <Degradado color={c.bg} id="fondoBarra" />
@@ -40,6 +42,8 @@ export function BarraPestanas({ state, descriptors, navigateToTab }: BottomTabBa
           );
         })}
       </View>
+      <View style={e.espacio} pointerEvents="none" />
+      {accion}
     </View>
   );
 }
@@ -69,6 +73,7 @@ function estilos(c: Colores) {
       paddingTop: space.bar, paddingHorizontal: space.bar, flexDirection: "row", alignItems: "center"
     },
     grupo: { flexDirection: "row", alignItems: "center", gap: space.md },
+    espacio: { flex: 1 },
     boton: { width: size.fab, height: size.fab, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
     activa: { backgroundColor: c.card },
     presionado: { opacity: 0.6 }

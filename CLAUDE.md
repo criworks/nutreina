@@ -140,7 +140,8 @@ login, salvo que la persona decida otra cosa.
   web hasta que la persona lo diseñe. La web no cambia (usa `color`, y `tokens.css` sale igual).
   Tipografía Inter (`@expo-google-fonts/inter` + `expo-font`), siempre por `fuente.*` del tema,
   nunca `fontWeight` suelto. Footer propio (`BarraPestanas`: íconos sin texto, píldora en la
-  activa, degradado del fondo) con el botón redondo en la misma fila; cada pantalla deja abajo
+  activa, degradado del fondo) con el botón redondo en la misma fila (lo pone la pantalla con
+  `useAccionBarra()` y lo dibuja la barra: si lo dibujara la pantalla, en Android quedaría debajo); cada pantalla deja abajo
   el espacio de `useEspacioBarra()`.
 - Navegación (2026-12-25, pedida por la persona): pestañas Nut, Plan y Hoy (en ese orden;
   la app abre en Hoy). Plan y Nut abren como menú (`ListaOpciones`): Plan → Registrar

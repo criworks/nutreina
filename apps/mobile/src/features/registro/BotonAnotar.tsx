@@ -14,7 +14,7 @@ import type { Alimento, EntradaComida, Registro, Resultado } from "@nutreina/cor
 import { size, space } from "@nutreina/tokens";
 import type { Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
-import { Degradado } from "../navegacion";
+import { Degradado, useAccionBarra } from "../navegacion";
 import { estilosBoton } from "./estilos";
 import type { Aporte, MenuVista } from "./useDia";
 
@@ -35,26 +35,31 @@ export function BotonAnotar(p: {
   const b = useMemo(() => estilosBoton(p.c), [p.c]);
   const [abierto, setAbierto] = useState(false);
   const [hoja, setHoja] = useState<"alimentos" | "platos" | null>(null);
-  // En la misma fila que la barra de abajo, como en el diseño.
   const abajo = useSafeAreaInsets().bottom;
 
   const elegir = (h: "alimentos" | "platos") => { setAbierto(false); setHoja(h); };
 
+  // El botón va dentro de la barra de abajo (si no, en Android queda debajo de ella).
+  const boton = useMemo(() => (
+    <Pressable onPress={() => setAbierto(a => !a)} style={({ pressed }) => [b.principal, pressed && b.presionado]}
+      accessibilityRole="button" accessibilityLabel={abierto ? "Cerrar" : "Anotar"} accessibilityState={{ expanded: abierto }}>
+      <Ionicons name={abierto ? "close" : "add"} size={size.iconLarge} color={p.c.accentInk} />
+    </Pressable>
+  ), [abierto, b, p.c]);
+  useAccionBarra(boton);
+
   return (
     <>
       {abierto && <Pressable style={b.velo} onPress={() => setAbierto(false)} accessibilityLabel="Cerrar" />}
-      <View style={[b.zona, { marginBottom: abajo }]} pointerEvents="box-none">
-        {abierto && (
+      {abierto && (
+        // Las opciones suben justo encima del botón.
+        <View style={[b.zona, { marginBottom: abajo + size.fab + space.md }]} pointerEvents="box-none">
           <View style={b.opciones}>
             <Opcion texto="Alimentos" d={MANZANA} onPress={() => elegir("alimentos")} b={b} c={p.c} />
             <Opcion texto="Platos" d={BOWL} onPress={() => elegir("platos")} b={b} c={p.c} />
           </View>
-        )}
-        <Pressable onPress={() => setAbierto(a => !a)} style={({ pressed }) => [b.principal, pressed && b.presionado]}
-          accessibilityRole="button" accessibilityLabel={abierto ? "Cerrar" : "Anotar"} accessibilityState={{ expanded: abierto }}>
-          <Ionicons name={abierto ? "close" : "add"} size={size.iconLarge} color={p.c.accentInk} />
-        </Pressable>
-      </View>
+        </View>
+      )}
 
       <Modal visible={hoja !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setHoja(null)}>
         {hoja === "alimentos" && (
