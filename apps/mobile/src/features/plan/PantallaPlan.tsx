@@ -159,7 +159,7 @@ function Indicador({ i, dec, e, c }: { i: IndicadorInBody; dec: number; e: E; c:
   );
 }
 
-// Las metas salen del perfil (Core.metas): en modo pauta son las de la nutricionista.
+// Las metas son las del plan "Pauta de la nutricionista", aunque esté en uso otro plan.
 function Pauta({ plan, metas, e }: { plan: PlanNutricionista; metas: Metas | null; e: E }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   return (
