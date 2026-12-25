@@ -172,6 +172,17 @@ login, salvo que la persona decida otra cosa.
   cocida"): Editar plato no pide crudo/cocido, `Core.platosPauta()` trae la carne cocida (240 g de
   pollo crudo → 180 g) y `Core.menusEnCocido()` pasa lo guardado en crudo a su peso cocido con el
   factor del alimento (mismo aporte) al cargar y al importar. Lo anotado no se toca.
+- Planes de metas (2026-12-25, pedido por la persona: "hacer semanas diferentes"): Plan → **Planes**
+  lista planes con nombre; uno está en uso y pone las metas de Hoy. Parten dos (`Core.sembrarPlanes()`,
+  una vez, desde el perfil): "Pauta de la nutricionista" (metas fijas, 2.000 kcal) y "Déficit calórico"
+  (el cálculo del principio: Mifflin × 1,4 − 350, 1,8 g/kg de proteína; sin meta de carbos ni grasa).
+  Se crean, editan y borran (no el que está en uso), por `Core.validarPlan()` (déficit > 750 o menos de
+  1.200 kcal se avisa, no se impide). El plan en uso se copia a los campos de siempre del perfil
+  (`modo`, `metaKcal`..., `deficit`...), así `Core.metas()` y la web no cambian. Cambiar de plan o editar
+  el que está en uso cuenta **desde hoy**: lo que valía antes queda en `profile.historialMetas` y
+  `Core.metasDia(perfil, fecha)` da a cada día pasado sus metas de entonces. Todo va en `profile`, así
+  que viaja en el respaldo. La tarjeta de la pauta (Plan de la nutricionista) sigue mostrando las metas
+  de la nutricionista aunque esté en uso otro plan. La web todavía no tiene la pantalla de planes.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →

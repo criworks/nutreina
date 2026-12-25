@@ -79,7 +79,22 @@ export interface Perfil {
   weightsSeeded?: boolean;
   /** Los platos de la pauta ya se agregaron a los menús (una sola vez). */
   platosPautaSembrados?: boolean;
+  /** Planes de metas para cambiar entre semanas; el que está en uso se copia a los campos de arriba. */
+  planes?: Plan[];
+  planActivo?: string;
+  /** Metas que valían antes de cada cambio de plan: cada entrada vale para los días antes de "hasta". */
+  historialMetas?: { hasta: string; metas: Partial<Pick<Perfil, "modo" | "metaKcal" | "metaProt" | "metaCarb" | "metaGrasa" | "deficit" | "actividad" | "protGkg">> }[];
 }
+
+/** "pauta" = metas fijas; "calc" = mantención − déficit, con proteína por kg de peso. */
+export interface Plan {
+  id: string;
+  nombre: string;
+  modo: "pauta" | "calc";
+  metaKcal?: number; metaProt?: number; metaCarb?: number; metaGrasa?: number;
+  deficit?: number; actividad?: number; protGkg?: number;
+}
+export type CamposPlan = { id?: string; nombre?: string; modo?: string } & { [K in "metaKcal" | "metaProt" | "metaCarb" | "metaGrasa" | "deficit" | "actividad" | "protGkg"]?: number | string | null };
 
 export interface Metas {
   tmb: number;
@@ -167,3 +182,18 @@ export function platosPauta(): MenuGuardado[];
 export function sembrarPlatosPauta(menus: MenuGuardado[], alimentos: Alimento[], perfil: Perfil): { menus: MenuGuardado[]; profile: Perfil } | null;
 /** Pasa a peso cocido lo que un plato guardó en crudo (mismo aporte). null si no hay nada que cambiar. */
 export function menusEnCocido(menus: MenuGuardado[], alimentos: Alimento[]): MenuGuardado[] | null;
+/** La pauta de la nutricionista y el déficit del principio, sacados del perfil. */
+export function planesIniciales(perfil?: Partial<Perfil>): Plan[];
+/** Agrega los planes iniciales una sola vez. null si el perfil ya tiene planes. */
+export function sembrarPlanes(perfil: Perfil): Perfil | null;
+export function validarPlan(input: CamposPlan): Resultado<Omit<Plan, "id">>;
+/** Pone un plan en uso desde la fecha; los días anteriores mantienen sus metas. */
+export function activarPlan(perfil: Perfil, planId: string, fecha: string): Resultado<Perfil>;
+/** Crea (ctx.id) o reemplaza un plan; si está en uso, las metas nuevas cuentan desde ctx.fecha. */
+export function guardarPlan(perfil: Perfil, input: CamposPlan, ctx: { id: string; fecha: string }): Resultado<Perfil>;
+/** No borra el plan en uso. */
+export function borrarPlan(perfil: Perfil, planId: string): Resultado<Perfil>;
+/** Las metas del plan que estaba en uso ese día. */
+export function metasDia(perfil: Perfil, fecha: string): Metas;
+/** Las metas que daría un plan, sin ponerlo en uso. */
+export function metasPlan(perfil: Perfil, plan: Plan): Metas;

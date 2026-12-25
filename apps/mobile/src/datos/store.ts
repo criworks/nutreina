@@ -4,9 +4,9 @@
 // Sin reintentos: si guardar falla, se vuelve a lo que había y se informa.
 import { useSyncExternalStore } from "react";
 import * as Core from "@nutreina/core";
-import type { Alimento, CambiosRegistro, EntradaComida, ItemMenu, MenuGuardado, Peso, Registro, Resultado } from "@nutreina/core";
+import type { Alimento, CambiosRegistro, CamposPlan, Perfil, EntradaComida, ItemMenu, MenuGuardado, Peso, Registro, Resultado } from "@nutreina/core";
 import { cargar, guardar, type DatosTelefono } from "./almacen";
-import { horaAnotacion, nuevoId } from "./entorno";
+import { hoyISO, horaAnotacion, nuevoId } from "./entorno";
 
 type Estado =
   | { fase: "cargando"; datos: null }
@@ -32,6 +32,9 @@ function iniciar() {
     // Los platos van en peso cocido: lo que se guardó en crudo pasa a su peso cocido.
     const cocidos = Core.menusEnCocido(cambio.menus ?? d.menus, d.foods);
     if (cocidos) cambio = { ...cambio, menus: cocidos };
+    // Los planes de metas (pauta y déficit) entran una sola vez, sacados del perfil.
+    const conPlanes = Core.sembrarPlanes(cambio.profile ?? d.profile);
+    if (conPlanes) cambio = { ...cambio, profile: conPlanes };
     if (Object.keys(cambio).length) void escribir(cambio);
   }, () => fijar({ fase: "error", datos: null }));
 }
@@ -191,10 +194,36 @@ export async function quitarPeso(id: string): Promise<boolean> {
   return escribir({ weights: estado.datos.weights.filter(w => w.id !== id) });
 }
 
+/* ---------- Planes de metas ---------- */
+// Cambiar de plan (o editar el que está en uso) cuenta desde hoy: los días anteriores
+// mantienen las metas que tenían (Core.activarPlan / Core.guardarPlan).
+
+async function escribirPerfil(r: Resultado<Perfil>): Promise<Resultado<Perfil>> {
+  if (!r.ok || !r.valor) return r;
+  const ok = await escribir({ profile: r.valor });
+  return ok ? r : falla("No se pudo guardar en el teléfono");
+}
+
+export async function usarPlan(id: string): Promise<Resultado<Perfil>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  return escribirPerfil(Core.activarPlan(estado.datos.profile, id, hoyISO()));
+}
+
+export async function guardarPlanMetas(campos: CamposPlan): Promise<Resultado<Perfil>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  return escribirPerfil(Core.guardarPlan(estado.datos.profile, campos, { id: nuevoId(), fecha: hoyISO() }));
+}
+
+export async function borrarPlanMetas(id: string): Promise<Resultado<Perfil>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  return escribirPerfil(Core.borrarPlan(estado.datos.profile, id));
+}
+
 /** Reemplaza los datos por los de un respaldo ya leído con Core.leerRespaldo. */
 export async function reemplazarConRespaldo(valor: NonNullable<ReturnType<typeof Core.leerRespaldo>["valor"]>): Promise<boolean> {
   if (estado.fase !== "listo") return false;
-  const { menus, ...resto } = valor;
+  const { menus, ...datos } = valor;
+  const resto = { ...datos, profile: Core.sembrarPlanes(datos.profile) ?? datos.profile };
   return escribir(menus ? { ...resto, menus: Core.menusEnCocido(menus, resto.foods) ?? menus } : resto);
 }
 

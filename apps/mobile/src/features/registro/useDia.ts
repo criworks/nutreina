@@ -44,7 +44,7 @@ export function useDia() {
     });
     return {
       menus,
-      metas: Core.metas(datos.profile),
+      metas: Core.metasDia(datos.profile, fecha),
       totales: Core.totalesDia(datos.log, fecha),
       registros: datos.log.filter(r => r.fecha === fecha),
       bloques: Core.agruparDia(datos.log, fecha)

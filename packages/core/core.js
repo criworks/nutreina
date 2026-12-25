@@ -91,6 +91,112 @@
     return Object.assign(base, { kcal: mant - p.deficit, prot: p.peso * p.protGkg, carb: null, grasa: null, pauta: false });
   }
 
+  /* ---------- Planes de metas ---------- */
+
+  // Un plan es un juego de metas con nombre, para cambiar de una semana a otra (pedido de
+  // la persona, 2026-12-25). "pauta" = metas fijas (las de la nutricionista u otras);
+  // "calc" = mantención (Mifflin-St Jeor × actividad) − déficit, con proteína por kg.
+  // El plan en uso se copia a los campos de siempre del perfil (modo, metaKcal, deficit...),
+  // así metas() y la web siguen igual. Al cambiar de plan, lo que valía hasta ayer queda en
+  // historialMetas: los días anteriores mantienen las metas que tenían (como un registro
+  // guarda su copia del alimento).
+  const CAMPOS_PAUTA = ["metaKcal", "metaProt", "metaCarb", "metaGrasa"];
+  const CAMPOS_CALC = ["deficit", "actividad", "protGkg"];
+  const CAMPOS_METAS = ["modo"].concat(CAMPOS_PAUTA, CAMPOS_CALC);
+  const copiarCampos = (o, campos) => { const out = {}; for (const k of campos) if (o[k] != null) out[k] = o[k]; return out; };
+
+  // Los dos planes con que parte: la pauta de la nutricionista y el déficit del principio.
+  function planesIniciales(p) {
+    const base = Object.assign(perfilInicial(), p || {});
+    return [
+      Object.assign({ id: "pauta", nombre: "Pauta de la nutricionista", modo: "pauta" }, copiarCampos(base, CAMPOS_PAUTA)),
+      Object.assign({ id: "deficit", nombre: "Déficit calórico", modo: "calc" }, copiarCampos(base, CAMPOS_CALC))
+    ];
+  }
+
+  // Agrega los planes iniciales al perfil una sola vez. null si ya los tiene.
+  function sembrarPlanes(perfil) {
+    if (Array.isArray(perfil.planes)) return null;
+    return Object.assign({}, perfil, { planes: planesIniciales(perfil), planActivo: perfil.modo === "calc" ? "deficit" : "pauta" });
+  }
+
+  function validarPlan(input) {
+    const errores = [], advertencias = [];
+    const nombre = String(input.nombre || "").trim();
+    if (!nombre) errores.push("Ponle un nombre al plan");
+    const modo = input.modo === "calc" ? "calc" : "pauta";
+    const num = v => (v === "" || v == null ? null : Number(v));
+    const plan = { nombre, modo };
+    if (modo === "pauta") {
+      const [k, pr, c, g] = CAMPOS_PAUTA.map(f => num(input[f]));
+      if (!(k > 0)) errores.push("Indica las calorías del día");
+      if (!(pr >= 0) || pr === null) errores.push("Indica la proteína del día");
+      if (!(c >= 0) || c === null) errores.push("Indica los carbohidratos del día");
+      if (!(g >= 0) || g === null) errores.push("Indica la grasa del día");
+      Object.assign(plan, { metaKcal: k, metaProt: pr, metaCarb: c, metaGrasa: g });
+      if (k > 0 && k < 1200) advertencias.push("Menos de 1.200 kcal es muy poco: revísalo con tu nutricionista");
+    } else {
+      const [d, a, pg] = CAMPOS_CALC.map(f => num(input[f]));
+      if (d === null || !(d >= 0) || d > 1500) errores.push("El déficit va de 0 a 1.500 kcal");
+      if (a === null || !(a >= 1) || a > 2.5) errores.push("El factor de actividad va de 1 a 2,5");
+      if (pg === null || !(pg > 0) || pg > 3.5) errores.push("La proteína va de 0 a 3,5 g por kg");
+      Object.assign(plan, { deficit: d, actividad: a, protGkg: pg });
+      if (d > 750) advertencias.push("Un déficit de más de 750 kcal es fuerte: revísalo con tu nutricionista");
+    }
+    return resultado(errores, advertencias, plan);
+  }
+
+  // Deja en uso las metas de un plan desde la fecha dada. Lo que valía antes queda en el
+  // historial para los días anteriores (si ya se cambió hoy, no hace falta otra entrada).
+  function aplicarPlan(perfil, plan, fecha) {
+    const hist = (perfil.historialMetas || []).filter(h => h.hasta <= fecha);
+    const ultimo = hist.length ? hist[hist.length - 1].hasta : null;
+    if (ultimo !== fecha) hist.push({ hasta: fecha, metas: copiarCampos(perfil, CAMPOS_METAS) });
+    const campos = plan.modo === "calc" ? CAMPOS_CALC : CAMPOS_PAUTA;
+    return Object.assign({}, perfil, copiarCampos(plan, campos), { modo: plan.modo, planActivo: plan.id, historialMetas: hist });
+  }
+
+  function activarPlan(perfil, planId, fecha) {
+    const p = sembrarPlanes(perfil) || perfil;
+    const plan = p.planes.find(x => x.id === planId);
+    if (!plan) return resultado(["Ese plan ya no existe"], [], null);
+    if (p.planActivo === planId) return resultado([], [], p);
+    return resultado([], [], aplicarPlan(p, plan, fecha));
+  }
+
+  // Crea (sin id en el plan: se usa ctx.id) o reemplaza un plan. Si es el que está en uso,
+  // sus metas nuevas cuentan desde la fecha dada; los días anteriores no cambian.
+  function guardarPlan(perfil, input, ctx) {
+    const r = validarPlan(input);
+    if (!r.ok) return r;
+    const p = sembrarPlanes(perfil) || perfil;
+    const id = input.id || ctx.id;
+    if (input.id && !p.planes.some(x => x.id === id)) return resultado(["Ese plan ya no existe"], [], null);
+    if (p.planes.some(x => x.id !== id && x.nombre.toLowerCase() === r.valor.nombre.toLowerCase()))
+      return resultado(["Ya tienes un plan con ese nombre"], [], null);
+    const plan = Object.assign({ id }, r.valor);
+    let out = Object.assign({}, p, { planes: input.id ? p.planes.map(x => (x.id === id ? plan : x)) : p.planes.concat([plan]) });
+    if (out.planActivo === id) out = aplicarPlan(out, plan, ctx.fecha);
+    return resultado([], r.advertencias, out);
+  }
+
+  function borrarPlan(perfil, planId) {
+    const p = sembrarPlanes(perfil) || perfil;
+    if (p.planActivo === planId) return resultado(["Es el plan en uso: cambia a otro antes de borrarlo"], [], null);
+    return resultado([], [], Object.assign({}, p, { planes: p.planes.filter(x => x.id !== planId) }));
+  }
+
+  // Las metas de un día: las del plan que estaba en uso ese día.
+  function metasDia(perfil, fecha) {
+    const h = (perfil.historialMetas || []).find(x => fecha < x.hasta);
+    return metas(h ? Object.assign({}, perfil, h.metas) : perfil);
+  }
+
+  // Las metas que daría un plan con este perfil (para mostrarlo sin ponerlo en uso).
+  function metasPlan(perfil, plan) {
+    return metas(Object.assign({}, perfil, copiarCampos(plan, plan.modo === "calc" ? CAMPOS_CALC : CAMPOS_PAUTA), { modo: plan.modo }));
+  }
+
   /* ---------- Nutrientes ---------- */
 
   // Los valores de un alimento son por 100 g cocidos. Si se pesa crudo y el
@@ -483,5 +589,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, menusEnCocido, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, menusEnCocido, planesIniciales, sembrarPlanes, validarPlan, activarPlan, guardarPlan, borrarPlan, metasDia, metasPlan, GRAMOS_MAX };
 });

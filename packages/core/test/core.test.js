@@ -396,3 +396,51 @@ test("los platos de la pauta se siembran una sola vez y no pisan los menús prop
   // Ya sembrados (aunque después se borren), no vuelven.
   assert.equal(C.sembrarPlatosPauta([], alimentos, s.profile), null);
 });
+
+test("planes: parten con la pauta y el déficit, y el en uso sale del modo", () => {
+  const p = C.sembrarPlanes(perfilPauta);
+  assert.deepEqual(p.planes.map(x => [x.id, x.modo]), [["pauta", "pauta"], ["deficit", "calc"]]);
+  assert.equal(p.planActivo, "pauta");
+  assert.equal(C.sembrarPlanes(p), null);
+  assert.equal(C.sembrarPlanes(Object.assign({}, perfilPauta, { modo: "calc" })).planActivo, "deficit");
+  const d = C.metasPlan(p, p.planes[1]);
+  cerca(d.kcal, (10 * 73.7 + 6.25 * 169 - 5 * 38 + 5) * 1.4 - 350);
+  assert.equal(d.carb, null);
+  // metasPlan no cambia el plan en uso
+  assert.equal(C.metas(p).kcal, 2000);
+});
+
+test("cambiar de plan cuenta desde la fecha; los días anteriores mantienen sus metas", () => {
+  let p = C.sembrarPlanes(perfilPauta);
+  p = C.activarPlan(p, "deficit", "2026-12-28").valor;
+  assert.equal(p.planActivo, "deficit");
+  assert.equal(p.modo, "calc");
+  assert.equal(C.metasDia(p, "2026-12-27").kcal, 2000);
+  assert.ok(C.metasDia(p, "2026-12-28").kcal < 2000);
+  // Volver a la pauta el mismo día no agrega otra entrada; la semana siguiente sí.
+  const mismoDia = C.activarPlan(p, "pauta", "2026-12-28").valor;
+  assert.equal(mismoDia.historialMetas.length, 1);
+  const otra = C.activarPlan(p, "pauta", "2027-01-04").valor;
+  assert.equal(otra.historialMetas.length, 2);
+  assert.equal(C.metasDia(otra, "2026-12-27").kcal, 2000);
+  assert.ok(C.metasDia(otra, "2026-12-30").kcal < 2000);
+  assert.equal(C.metasDia(otra, "2027-01-04").kcal, 2000);
+  assert.equal(C.activarPlan(p, "nada", "2027-01-04").ok, false);
+});
+
+test("guardar un plan: valida, no repite nombre, y editar el en uso no toca los días anteriores", () => {
+  let p = C.sembrarPlanes(perfilPauta);
+  const malo = C.guardarPlan(p, { nombre: "", modo: "pauta", metaKcal: 0 }, { id: "x", fecha: "2026-12-28" });
+  assert.equal(malo.ok, false);
+  assert.equal(C.guardarPlan(p, { nombre: "déficit calórico", modo: "calc", deficit: 300, actividad: 1.4, protGkg: 2 }, { id: "x", fecha: "2026-12-28" }).ok, false);
+  const fuerte = C.guardarPlan(p, { nombre: "Corte", modo: "calc", deficit: "800", actividad: "1,4".replace(",", "."), protGkg: 2 }, { id: "c1", fecha: "2026-12-28" });
+  assert.ok(fuerte.ok);
+  assert.equal(fuerte.advertencias.length, 1, "informa, no impide");
+  p = fuerte.valor;
+  assert.equal(p.planActivo, "pauta");
+  const ed = C.guardarPlan(p, { id: "pauta", nombre: "Pauta de la nutricionista", modo: "pauta", metaKcal: 1800, metaProt: 140, metaCarb: 200, metaGrasa: 60 }, { id: "y", fecha: "2026-12-28" }).valor;
+  assert.equal(C.metasDia(ed, "2026-12-28").kcal, 1800);
+  assert.equal(C.metasDia(ed, "2026-12-27").kcal, 2000);
+  assert.equal(C.borrarPlan(ed, "pauta").ok, false, "no se borra el plan en uso");
+  assert.deepEqual(C.borrarPlan(ed, "c1").valor.planes.map(x => x.id), ["pauta", "deficit"]);
+});
