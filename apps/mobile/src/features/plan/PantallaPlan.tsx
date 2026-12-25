@@ -39,9 +39,8 @@ export function PantallaPlan() {
   const ib = p.plan.inbody, pr = p.progreso;
 
   return (
-    <SafeAreaView style={e.pantalla} edges={["top", "left", "right"]}>
+    <SafeAreaView style={e.pantalla} edges={["left", "right"]}>
       <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
-        <Text style={e.titulo}>Plan</Text>
 
         <View style={e.tarjeta}>
           <View style={e.filaEntre}>
