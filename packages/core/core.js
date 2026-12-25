@@ -387,6 +387,48 @@
 
   function planNutricionista() { return JSON.parse(JSON.stringify(PLAN)); }
 
+  // Las opciones de la pauta que se pueden armar con el catálogo inicial, como platos
+  // (menús) listos para anotar. El número es el de la opción en la pauta. Supuestos:
+  // las carnes van crudas como las pesa la pauta (el factor las pasa a cocido);
+  // 1 reb. pan integral = 30 g, ½ marraqueta = 50 g, 1 lámina de queso = 20 g de
+  // mantecoso, 2 láminas de pechuga = 30 g de pollo cocido, 1 huevo = 55 g,
+  // 1 reb. quesillo = 30 g, 1 cda palta = 15 g, ½ lata de atún = 60 g, 1 cdta
+  // aceite = 5 g, 1 porción de verduras = 80 g de brócoli, 1½ taza lentejas = 300 g.
+  // Infusión, mostaza, hojas verdes, tomate, mermelada y relleno sin azúcar casi
+  // no aportan y quedan fuera. Las opciones con fruta, granola, galletas, cuscús,
+  // fideos integrales, choclo, jurel u otro alimento que no está en el catálogo
+  // no se arman.
+  const PLATOS_PAUTA = [
+    ["pauta-desayuno-2", "Desayuno 2 · ½ marraqueta, palta y pollo", [["pan",50],["palta",15],["pollo",30]]],
+    ["pauta-desayuno-3", "Desayuno 3 · pan integral, queso, 2 huevos y leche", [["panintegral",60],["mantecoso",20],["huevo",110],["lecheprotein",250]]],
+    ["pauta-desayuno-6", "Desayuno 6 · pan integral, quesillo y leche", [["panintegral",60],["quesillo",60],["lecheprotein",250]]],
+    ["pauta-desayuno-7", "Desayuno 7 · ½ marraqueta, queso, pollo y leche", [["pan",50],["mantecoso",20],["pollo",30],["lecheprotein",375]]],
+    ["pauta-desayuno-8", "Desayuno 8 · pan integral, palta y 2 huevos", [["panintegral",60],["palta",15],["huevo",110]]],
+    ["pauta-desayuno-9", "Desayuno 9 · pan integral, atún, yogur y palta", [["panintegral",60],["atun",60],["yogur",150],["palta",15]]],
+    ["pauta-desayuno-12", "Desayuno 12 · panqueques de avena, huevo y leche", [["avena",80],["huevo",110],["lecheprotein",200]]],
+    ["pauta-desayuno-16", "Desayuno 16 · pan integral, queso y pollo", [["panintegral",60],["mantecoso",20],["pollo",30]]],
+    ["pauta-desayuno-17", "Desayuno 17 · pan integral, pollo y palta", [["panintegral",60],["pollo",100,"crudo"],["palta",15]]],
+    ["pauta-almuerzo-1", "Almuerzo 1 · pollo, arroz integral y verduras", [["pollo",240,"crudo"],["arrozintegral",100],["brocoli",240],["aceite",5]]],
+    ["pauta-almuerzo-2", "Almuerzo 2 · lentejas, huevo, quinoa y verduras", [["lentejas",300],["huevo",55],["quinoa",100],["brocoli",240],["aceite",5]]]
+  ];
+  function platosPauta() {
+    return PLATOS_PAUTA.map(([id, nombre, items]) =>
+      ({ id, nombre, items: items.map(([foodId, gramos, estado]) => ({ foodId, gramos, estado: estado || "cocido" })) }));
+  }
+
+  // Los platos de la pauta entran una sola vez a los menús (marca platosPautaSembrados
+  // en el perfil, como el peso del InBody), así borrar uno no lo hace volver. No pisa
+  // nada: se salta el que ya está (mismo id o mismo nombre) y el que usa un alimento
+  // que la persona ya no tiene. Devuelve null si no hay nada que cambiar.
+  function sembrarPlatosPauta(menus, alimentos, perfil) {
+    if (perfil.platosPautaSembrados) return null;
+    const ids = new Set(alimentos.map(a => a.id));
+    const nuevos = platosPauta().filter(p =>
+      p.items.every(it => ids.has(it.foodId)) &&
+      !menus.some(m => m.id === p.id || m.nombre.toLowerCase() === p.nombre.toLowerCase()));
+    return { menus: menus.concat(nuevos), profile: Object.assign({}, perfil, { platosPautaSembrados: true }) };
+  }
+
   // El peso del InBody se agrega una sola vez a la lista de pesos (marca weightsSeeded
   // en el perfil, como hacía la web), así borrarlo después no lo hace volver.
   // Devuelve null si no hay nada que cambiar.
@@ -427,5 +469,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, GRAMOS_MAX };
 });

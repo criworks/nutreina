@@ -77,6 +77,8 @@ export interface Perfil {
   pautaVer?: number;
   /** El peso del InBody ya se agregó a la lista de pesos (una sola vez). */
   weightsSeeded?: boolean;
+  /** Los platos de la pauta ya se agregaron a los menús (una sola vez). */
+  platosPautaSembrados?: boolean;
 }
 
 export interface Metas {
@@ -159,3 +161,7 @@ export interface PlanNutricionista { inbody: InBody; nota: string; comidas: Tiem
 export function planNutricionista(): PlanNutricionista;
 /** Agrega el peso del InBody una sola vez. null si ya se hizo. */
 export function sembrarPesoInBody(pesos: Peso[], perfil: Perfil): { weights: Peso[]; profile: Perfil } | null;
+/** Las opciones de la pauta que se arman con el catálogo inicial, como menús. Copia nueva en cada llamada. */
+export function platosPauta(): MenuGuardado[];
+/** Agrega los platos de la pauta a los menús una sola vez, sin pisar ninguno. null si ya se hizo. */
+export function sembrarPlatosPauta(menus: MenuGuardado[], alimentos: Alimento[], perfil: Perfil): { menus: MenuGuardado[]; profile: Perfil } | null;

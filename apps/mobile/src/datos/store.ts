@@ -22,9 +22,14 @@ let carga: Promise<void> | null = null;
 function iniciar() {
   carga ??= cargar().then(d => {
     fijar({ fase: "listo", datos: d });
-    // Igual que la web: el peso del InBody entra una sola vez a la lista de pesos.
+    // Igual que la web: el peso del InBody entra una sola vez a la lista de pesos,
+    // y los platos de la pauta, una sola vez a los menús (sin pisar los propios).
+    let cambio: Partial<DatosTelefono> = {};
     const sem = Core.sembrarPesoInBody(d.weights, d.profile);
-    if (sem) void escribir(sem);
+    if (sem) cambio = { ...sem };
+    const platos = Core.sembrarPlatosPauta(d.menus, d.foods, cambio.profile ?? d.profile);
+    if (platos) cambio = { ...cambio, ...platos };
+    if (Object.keys(cambio).length) void escribir(cambio);
   }, () => fijar({ fase: "error", datos: null }));
 }
 

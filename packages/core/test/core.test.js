@@ -338,3 +338,43 @@ test("agruparDia: bloques por hora, platos juntos y lo viejo sin hora primero", 
   assert.deepEqual(b[1].items[0].registros.map(x => x.id), ["2", "4"]);
   assert.equal(b[0].items[0].registro.id, "3");
 });
+
+test("los platos de la pauta usan alimentos del catálogo inicial y pasan validarMenu", () => {
+  const alimentos = C.alimentosIniciales();
+  const platos = C.platosPauta();
+  assert.equal(platos.length, 11);
+  assert.equal(new Set(platos.map(p => p.id)).size, platos.length);
+  assert.equal(new Set(platos.map(p => p.nombre.toLowerCase())).size, platos.length);
+  const opciones = Object.fromEntries(C.planNutricionista().comidas.map(c => [c.titulo.split(" ")[0], c.opciones]));
+  for (const p of platos) {
+    const r = C.validarMenu(p, { alimentos, menus: [] });
+    assert.ok(r.ok, p.nombre);
+    assert.deepEqual(r.advertencias, [], p.nombre);
+    assert.deepEqual(r.valor, p, p.nombre);
+    // El número del nombre es una opción que existe en la pauta de ese tiempo de comida.
+    const [, tiempo, n] = p.nombre.match(/^(\S+) (\d+) · /);
+    assert.ok(opciones[tiempo][n - 1], p.nombre);
+  }
+  // La carne del almuerzo va cruda como la pesa la pauta: 240 g crudos = 180 g cocidos.
+  const almuerzo = platos.find(p => p.id === "pauta-almuerzo-1");
+  const pollo = almuerzo.items.find(it => it.foodId === "pollo");
+  assert.equal(C.nutrientes(alimentos.find(a => a.id === "pollo"), pollo.gramos, pollo.estado).g, 180);
+});
+
+test("los platos de la pauta se siembran una sola vez y no pisan los menús propios", () => {
+  const alimentos = C.alimentosIniciales();
+  const perfil = C.perfilInicial();
+  const mio = { id: "m1", nombre: "Desayuno 8 · pan integral, palta y 2 huevos", items: [{ foodId: "pan", gramos: 100, estado: "cocido" }] };
+  const otro = { id: "m2", nombre: "Mi almuerzo", items: [{ foodId: "arroz", gramos: 200, estado: "cocido" }] };
+  const sinLentejas = alimentos.filter(a => a.id !== "lentejas");
+  const s = C.sembrarPlatosPauta([mio, otro], sinLentejas, perfil);
+  assert.equal(s.profile.platosPautaSembrados, true);
+  assert.equal(perfil.platosPautaSembrados, undefined);
+  assert.deepEqual(s.menus.slice(0, 2), [mio, otro]);
+  const ids = s.menus.map(m => m.id);
+  assert.ok(!ids.includes("pauta-desayuno-8"), "mismo nombre que uno propio: se deja el propio");
+  assert.ok(!ids.includes("pauta-almuerzo-2"), "usa un alimento que ya no está");
+  assert.equal(s.menus.length, 2 + 9);
+  // Ya sembrados (aunque después se borren), no vuelven.
+  assert.equal(C.sembrarPlatosPauta([], alimentos, s.profile), null);
+});
