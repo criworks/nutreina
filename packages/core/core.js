@@ -407,8 +407,8 @@
     ["pauta-desayuno-9", "Desayuno 9 · pan integral, atún, yogur y palta", [["panintegral",60],["atun",60],["yogur",150],["palta",15]]],
     ["pauta-desayuno-12", "Desayuno 12 · panqueques de avena, huevo y leche", [["avena",80],["huevo",110],["lecheprotein",200]]],
     ["pauta-desayuno-16", "Desayuno 16 · pan integral, queso y pollo", [["panintegral",60],["mantecoso",20],["pollo",30]]],
-    ["pauta-desayuno-17", "Desayuno 17 · pan integral, pollo y palta", [["panintegral",60],["pollo",100,"crudo"],["palta",15]]],
-    ["pauta-almuerzo-1", "Almuerzo 1 · pollo, arroz integral y verduras", [["pollo",240,"crudo"],["arrozintegral",100],["brocoli",240],["aceite",5]]],
+    ["pauta-desayuno-17", "Desayuno 17 · pan integral, pollo y palta", [["panintegral",60],["pollo",75],["palta",15]]],
+    ["pauta-almuerzo-1", "Almuerzo 1 · pollo, arroz integral y verduras", [["pollo",180],["arrozintegral",100],["brocoli",240],["aceite",5]]],
     ["pauta-almuerzo-2", "Almuerzo 2 · lentejas, huevo, quinoa y verduras", [["lentejas",300],["huevo",55],["quinoa",100],["brocoli",240],["aceite",5]]]
   ];
   function platosPauta() {
@@ -427,6 +427,20 @@
       p.items.every(it => ids.has(it.foodId)) &&
       !menus.some(m => m.id === p.id || m.nombre.toLowerCase() === p.nombre.toLowerCase()));
     return { menus: menus.concat(nuevos), profile: Object.assign({}, perfil, { platosPautaSembrados: true }) };
+  }
+
+  // Los platos van en peso cocido (pedido de la persona: "la carne debe ir cocida"). Pasa
+  // cada alimento guardado en crudo a su peso cocido con el factor del alimento, así el
+  // plato aporta lo mismo. Sin factor (o sin el alimento), crudo ya se contaba como cocido:
+  // solo cambia la marca. Lo anotado no se toca. Devuelve null si no hay nada que cambiar.
+  function menusEnCocido(menus, alimentos) {
+    if (!menus.some(m => m.items.some(it => it.estado === "crudo"))) return null;
+    return menus.map(m => !m.items.some(it => it.estado === "crudo") ? m : Object.assign({}, m, {
+      items: m.items.map(it => it.estado !== "crudo" ? it : {
+        foodId: it.foodId, estado: "cocido",
+        gramos: Math.round(gramosCocidos(alimentos.find(a => a.id === it.foodId), it.gramos, "crudo") * 10) / 10
+      })
+    }));
   }
 
   // El peso del InBody se agrega una sola vez a la lista de pesos (marca weightsSeeded
@@ -469,5 +483,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, menusEnCocido, GRAMOS_MAX };
 });

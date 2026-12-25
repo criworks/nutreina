@@ -168,6 +168,10 @@ login, salvo que la persona decida otra cosa.
   un alimento no toca lo anotado; en un plato, el alimento borrado queda como "ya no existe" y se
   quita al guardarlo. Hoy → Alimentos/Platos anota desde estas listas. Al armar un plato se ve
   lo que dejaría en el día de hoy (`Core.simularPlato()`, el momento "antes de comer" de la Fase 0).
+  Los platos van **siempre en peso cocido** (pedido por la persona, 2026-12-25: "la carne debe ir
+  cocida"): Editar plato no pide crudo/cocido, `Core.platosPauta()` trae la carne cocida (240 g de
+  pollo crudo → 180 g) y `Core.menusEnCocido()` pasa lo guardado en crudo a su peso cocido con el
+  factor del alimento (mismo aporte) al cargar y al importar. Lo anotado no se toca.
 - Revisión en el teléfono real (Expo Go): Hoy, respaldo, plato y editar revisados por
   la persona el 2026-12-17, sin observaciones.
 - Orden: Hoy/registrar (hecho) → respaldo JSON (hecho) → armar el plato (hecho) →

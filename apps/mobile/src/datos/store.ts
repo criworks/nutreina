@@ -29,6 +29,9 @@ function iniciar() {
     if (sem) cambio = { ...sem };
     const platos = Core.sembrarPlatosPauta(d.menus, d.foods, cambio.profile ?? d.profile);
     if (platos) cambio = { ...cambio, ...platos };
+    // Los platos van en peso cocido: lo que se guardó en crudo pasa a su peso cocido.
+    const cocidos = Core.menusEnCocido(cambio.menus ?? d.menus, d.foods);
+    if (cocidos) cambio = { ...cambio, menus: cocidos };
     if (Object.keys(cambio).length) void escribir(cambio);
   }, () => fijar({ fase: "error", datos: null }));
 }
@@ -192,7 +195,7 @@ export async function quitarPeso(id: string): Promise<boolean> {
 export async function reemplazarConRespaldo(valor: NonNullable<ReturnType<typeof Core.leerRespaldo>["valor"]>): Promise<boolean> {
   if (estado.fase !== "listo") return false;
   const { menus, ...resto } = valor;
-  return escribir(menus ? { ...resto, menus } : resto);
+  return escribir(menus ? { ...resto, menus: Core.menusEnCocido(menus, resto.foods) ?? menus } : resto);
 }
 
 /** El respaldo en el mismo formato que exporta la web. */

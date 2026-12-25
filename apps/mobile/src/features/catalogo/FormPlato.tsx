@@ -1,5 +1,5 @@
 // Crear o editar un plato (Plan → Platos): un nombre y alimentos de tu lista, cada uno con
-// sus gramos y si se pesa crudo o cocido. Se ve lo que suma con la misma cuenta que al
+// sus gramos, siempre en peso cocido (crudo o cocido ya viene en el alimento, como en Hoy). Se ve lo que suma con la misma cuenta que al
 // anotarlo (Core.nutrientes) y lo que dejaría en el día de hoy (Core.simularPlato), para
 // armarlo antes de comer. Se guarda por Core.validarMenu, vía el store.
 // Si quedó un plato a medio armar de la vista anterior (nt_plato), "Nuevo plato" parte con
@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Core from "@nutreina/core";
-import type { Alimento, Estado, ItemMenu, Metas, MenuGuardado, Simulacion, Totales } from "@nutreina/core";
+import type { Alimento, ItemMenu, Metas, MenuGuardado, Simulacion, Totales } from "@nutreina/core";
 import { size } from "@nutreina/tokens";
 import { useTema, fuente, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
@@ -19,7 +19,7 @@ import { useEspacioBarra } from "../navegacion";
 import { estilos, type E } from "./estilos";
 import { aporte, normalizar, useCatalogo, type AlimentoVista } from "./useCatalogo";
 
-interface Fila { clave: string; foodId: string; gramos: string; estado: Estado; }
+interface Fila { clave: string; foodId: string; gramos: string; }
 const txt = (n: number) => String(n).replace(".", ",");
 
 export function FormPlato() {
@@ -43,13 +43,16 @@ function Formulario(p: {
   const m = p.menu;
   const [nombre, setNombre] = useState(m?.nombre ?? "");
   const [desdeBorrador] = useState(() => !m && p.borrador.length > 0);
-  const [filas, setFilas] = useState<Fila[]>(() => (m?.items ?? p.borrador).map(it => ({ clave: nuevoId(), foodId: it.foodId, gramos: txt(it.gramos), estado: it.estado })));
+  // Un borrador viejo pudo quedar en crudo: entra con su peso cocido (mismo aporte).
+  const [filas, setFilas] = useState<Fila[]>(() => (m?.items ?? p.borrador).map(it => ({
+    clave: nuevoId(), foodId: it.foodId, gramos: txt(Math.round(Core.gramosCocidos(p.porId.get(it.foodId), it.gramos, it.estado) * 10) / 10)
+  })));
   const [eligiendo, setEligiendo] = useState(!m && !desdeBorrador);
   const [busca, setBusca] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const items = filas.map(f => ({ foodId: f.foodId, gramos: numero(f.gramos), estado: f.estado }));
+  const items = filas.map(f => ({ foodId: f.foodId, gramos: numero(f.gramos), estado: "cocido" as const }));
   const total = aporte(items, p.porId);
   const simulacion = Core.simularPlato(p.totalesHoy, p.metas, items.flatMap(it => {
     const a = p.porId.get(it.foodId);
@@ -62,7 +65,7 @@ function Formulario(p: {
 
   const cambiar = (clave: string, cambio: Partial<Fila>) => setFilas(fs => fs.map(f => (f.clave === clave ? { ...f, ...cambio } : f)));
   function agregar(a: Alimento) {
-    setFilas(fs => [...fs, { clave: nuevoId(), foodId: a.id, gramos: txt(a.porcion ?? 100), estado: "cocido" }]);
+    setFilas(fs => [...fs, { clave: nuevoId(), foodId: a.id, gramos: txt(a.porcion ?? 100) }]);
     setError(null);
   }
 
@@ -160,7 +163,7 @@ function Formulario(p: {
 function FilaItem(p: { f: Fila; alimento: Alimento | null; onCambiar: (c: Partial<Fila>) => void; onQuitar: () => void; e: E; muted: string; warn: string }) {
   const { f, alimento: a, e } = p;
   const g = numero(f.gramos);
-  const n = a && g > 0 ? Core.nutrientes(a, g, f.estado) : null;
+  const n = a && g > 0 ? Core.nutrientes(a, g, "cocido") : null;
   return (
     <View style={e.item}>
       <View style={e.filaArriba}>
@@ -175,20 +178,9 @@ function FilaItem(p: { f: Fila; alimento: Alimento | null; onCambiar: (c: Partia
             <TextInput style={e.gramos} value={f.gramos} onChangeText={s => p.onCambiar({ gramos: s })} keyboardType="decimal-pad"
               accessibilityLabel={`Gramos de ${a.nombre}`} />
             <Text style={e.texto}>g</Text>
-            {/* Crudo solo si el alimento sabe convertir a cocido; si no, se anota cocido. */}
-            {a.factorCocido ? (
-              <View style={e.segmento}>
-                {(["cocido", "crudo"] as const).map(v => (
-                  <Pressable key={v} onPress={() => p.onCambiar({ estado: v })} style={[e.segBoton, f.estado === v && e.segOn]}
-                    accessibilityRole="button" accessibilityState={{ selected: f.estado === v }}>
-                    <Text style={[e.segTexto, f.estado === v && e.segOnTexto]}>{v === "cocido" ? "Cocido" : "Crudo"}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
           </View>
           <Text style={e.metaTexto}>
-            {n ? `${f.estado === "crudo" ? `${fmt(n.g)} g cocido · ` : ""}${fmt(n.kcal)} kcal · P ${fmt(n.prot, 1)} · C ${fmt(n.carb, 1)} · G ${fmt(n.grasa, 1)}` : "Indica los gramos"}
+            {n ? `${fmt(n.kcal)} kcal · P ${fmt(n.prot, 1)} · C ${fmt(n.carb, 1)} · G ${fmt(n.grasa, 1)}` : "Indica los gramos"}
           </Text>
         </>
       ) : <Text style={[e.metaTexto, { color: p.warn }]}>Se quita al guardar.</Text>}
