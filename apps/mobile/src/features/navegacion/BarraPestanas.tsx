@@ -24,7 +24,7 @@ export function BarraPestanas({ state, descriptors, navigateToTab }: BottomTabBa
   const abajo = useSafeAreaInsets().bottom;
   return (
     <View style={[e.barra, { paddingBottom: space.bar + abajo }]} pointerEvents="box-none">
-      <Degradado color={c.bg} />
+      <Degradado color={c.bg} id="fondoBarra" />
       <View style={e.grupo}>
         {state.routes.map((r, i) => {
           const activa = state.index === i;
@@ -44,19 +44,20 @@ export function BarraPestanas({ state, descriptors, navigateToTab }: BottomTabBa
   );
 }
 
-// Del diseño: transparente arriba, casi opaco al 20 % y opaco desde el 70 %.
-function Degradado({ color }: { color: string }) {
+// Del diseño: transparente arriba, casi opaco al 20 % y opaco desde el 70 %. Lo usan la
+// barra de abajo y el pie de las hojas; cada uno con su id, porque el SVG los comparte.
+export function Degradado({ color, id }: { color: string; id: string }) {
   return (
     <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none">
       <Defs>
-        <LinearGradient id="fondoBarra" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={color} stopOpacity={0} />
           <Stop offset="0.2" stopColor={color} stopOpacity={0.95} />
           <Stop offset="0.7" stopColor={color} stopOpacity={1} />
           <Stop offset="1" stopColor={color} stopOpacity={1} />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#fondoBarra)" />
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
   );
 }

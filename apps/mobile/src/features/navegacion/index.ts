@@ -2,4 +2,4 @@
 export { ListaOpciones, type Opcion } from "./ListaOpciones";
 export { useOpcionesPila } from "./pila";
 export { IconoPestana } from "./iconos";
-export { BarraPestanas, useEspacioBarra } from "./BarraPestanas";
+export { BarraPestanas, Degradado, useEspacioBarra } from "./BarraPestanas";

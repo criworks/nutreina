@@ -155,18 +155,42 @@ export async function cargarMenu(id: string): Promise<{ ok: boolean; cargados: n
 /** Anota un plato guardado (menú) tal cual, desde Hoy: cada alimento por
  * Core.registrarComida, todos juntos con el nombre del plato y la misma hora.
  * Se calcula con los valores actuales de los alimentos; los que ya no existen se omiten. */
-export async function anotarMenu(id: string, fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
+/** Anota varios menús guardados de una vez (Hoy → Platos): cada uno queda agrupado con su
+ * nombre, todos a la misma hora y en una sola escritura. Los alimentos que ya no existen
+ * se omiten. Si guardar falla, no queda nada a medias. */
+export async function anotarMenus(ids: string[], fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
   if (estado.fase !== "listo") return { ok: false, anotados: 0, omitidos: 0 };
   const { menus, foods, log } = estado.datos;
-  const m = menus.find(x => x.id === id);
-  if (!m) return { ok: false, anotados: 0, omitidos: 0 };
   const hora = horaAnotacion();
-  const plato = { id: nuevoId(), nombre: m.nombre };
-  const rs = m.items.map(it => Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() }));
-  const nuevos = rs.flatMap(r => (r.ok && r.valor ? [r.valor] : []));
-  if (!nuevos.length) return { ok: false, anotados: 0, omitidos: m.items.length };
+  let omitidos = 0;
+  const nuevos: Registro[] = [];
+  for (const id of ids) {
+    const m = menus.find(x => x.id === id);
+    if (!m) continue;
+    const plato = { id: nuevoId(), nombre: m.nombre };
+    for (const it of m.items) {
+      const r = Core.registrarComida({ fecha, hora, plato, foodId: it.foodId, gramos: it.gramos, estado: it.estado }, { alimentos: foods, id: nuevoId() });
+      if (r.ok && r.valor) nuevos.push(r.valor); else omitidos++;
+    }
+  }
+  if (!nuevos.length) return { ok: false, anotados: 0, omitidos };
   const ok = await escribir({ log: [...log, ...nuevos] });
-  return { ok, anotados: ok ? nuevos.length : 0, omitidos: m.items.length - nuevos.length };
+  return { ok, anotados: ok ? nuevos.length : 0, omitidos };
+}
+
+/** Anota varios alimentos sueltos de una vez (Hoy → Alimentos), a la misma hora y en una
+ * sola escritura. Cada uno pasa por Core.registrarComida; si uno no valida, no se anota
+ * ninguno y se informa cuál. */
+export async function anotarAlimentos(entradas: EntradaComida[]): Promise<Resultado<Registro[]>> {
+  if (estado.fase !== "listo") return falla("Todavía cargando");
+  const { foods, log } = estado.datos;
+  const hora = horaAnotacion();
+  const rs = entradas.map(en => Core.registrarComida({ hora, ...en }, { alimentos: foods, id: nuevoId() }));
+  const malo = rs.find(r => !r.ok || !r.valor);
+  if (malo) return { ok: false, errores: malo.errores, advertencias: [], valor: null };
+  const nuevos = rs.map(r => r.valor as Registro);
+  const ok = await escribir({ log: [...log, ...nuevos] });
+  return ok ? { ok: true, errores: [], advertencias: rs.flatMap(r => r.advertencias), valor: nuevos } : falla("No se pudo guardar en el teléfono");
 }
 
 export async function borrarMenu(id: string): Promise<boolean> {

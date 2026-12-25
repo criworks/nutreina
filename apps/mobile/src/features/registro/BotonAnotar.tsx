@@ -1,20 +1,22 @@
 // Botón redondo de Hoy (diseño de Figma): se abre en "Alimentos" y "Platos" para anotar
-// en el día que se está viendo, eligiendo entre lo que ya existe. Alimentos pide los
-// gramos (y crudo/cocido si el alimento tiene factor); un plato guardado se anota tal
-// cual, con su nombre, y después se corrige de a uno en la lista si hace falta.
+// en el día que se está viendo, eligiendo entre lo que ya existe. Cada opción abre una
+// hoja con la lista: se tocan uno o varios y "Agregar (n)" los anota juntos. Un alimento
+// entra con su porción de siempre (o 100 g) y cocido; un plato guardado entra tal cual,
+// con su nombre. Lo que haga falta se corrige después con Editar en la lista del día.
 // Todo pasa por Core.registrarComida (vía el store). Informa, no impide.
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import * as Core from "@nutreina/core";
-import type { Alimento, EntradaComida, Estado, Registro, Resultado } from "@nutreina/core";
-import { size } from "@nutreina/tokens";
+import type { Alimento, EntradaComida, Registro, Resultado } from "@nutreina/core";
+import { size, space } from "@nutreina/tokens";
 import type { Colores } from "../../tema";
-import { fmt, numero } from "../../lib/formato";
-import { estilosBoton, type E } from "./estilos";
-import type { MenuVista } from "./useDia";
+import { fmt } from "../../lib/formato";
+import { Degradado } from "../navegacion";
+import { estilosBoton } from "./estilos";
+import type { Aporte, MenuVista } from "./useDia";
 
 type Aviso = { texto: string; tipo: "ok" | "warn" };
 type B = ReturnType<typeof estilosBoton>;
@@ -25,10 +27,10 @@ const BOWL = "M7.66594 5.15626C8.1675 4.53189 8.29125 4.11001 8.23969 3.92439C8.
 
 export function BotonAnotar(p: {
   alimentos: Alimento[]; menus: MenuVista[];
-  onAnotar: (entrada: Omit<EntradaComida, "fecha">) => Promise<Resultado<Registro>>;
-  onAnotarMenu: (id: string) => Promise<{ ok: boolean; anotados: number; omitidos: number }>;
+  onAnotarAlimentos: (entradas: Omit<EntradaComida, "fecha">[]) => Promise<Resultado<Registro[]>>;
+  onAnotarMenus: (ids: string[]) => Promise<{ ok: boolean; anotados: number; omitidos: number }>;
   onAviso: (a: Aviso) => void;
-  e: E; c: Colores;
+  c: Colores;
 }) {
   const b = useMemo(() => estilosBoton(p.c), [p.c]);
   const [abierto, setAbierto] = useState(false);
@@ -54,29 +56,32 @@ export function BotonAnotar(p: {
         </Pressable>
       </View>
 
-      <Modal visible={hoja !== null} animationType="slide" onRequestClose={() => setHoja(null)}>
-        <SafeAreaView style={p.e.pantalla}>
-          {hoja === "alimentos" && (
-            <HojaAlimentos alimentos={p.alimentos} b={b} e={p.e} c={p.c} onCerrar={() => setHoja(null)}
-              onAnotar={async entrada => {
-                const r = await p.onAnotar(entrada);
-                if (r.ok) { setHoja(null); p.onAviso({ texto: r.advertencias[0] ?? `Anotado: ${r.valor?.alimento?.nombre ?? ""}`, tipo: r.advertencias.length ? "warn" : "ok" }); }
-                return r;
-              }} />
-          )}
-          {hoja === "platos" && (
-            <HojaPlatos menus={p.menus} b={b} e={p.e} c={p.c} onCerrar={() => setHoja(null)}
-              onElegir={async m => {
-                const r = await p.onAnotarMenu(m.id);
+      <Modal visible={hoja !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setHoja(null)}>
+        {hoja === "alimentos" && (
+          <HojaAlimentos alimentos={p.alimentos} b={b} c={p.c} onCerrar={() => setHoja(null)}
+            onAgregar={async entradas => {
+              const r = await p.onAnotarAlimentos(entradas);
+              if (r.ok) {
                 setHoja(null);
-                p.onAviso(!r.ok
-                  ? { texto: r.anotados === 0 && r.omitidos ? "Ese plato no tiene alimentos que existan" : "No se pudo guardar en el teléfono", tipo: "warn" }
-                  : r.omitidos
-                    ? { texto: `${m.nombre} anotado; ${r.omitidos} alimento(s) ya no existen`, tipo: "warn" }
-                    : { texto: `${m.nombre} anotado`, tipo: "ok" });
-              }} />
-          )}
-        </SafeAreaView>
+                const n = r.valor?.length ?? 0;
+                p.onAviso({ texto: r.advertencias[0] ?? (n === 1 ? `Anotado: ${r.valor?.[0]?.alimento?.nombre ?? ""}` : `${n} alimentos anotados`), tipo: r.advertencias.length ? "warn" : "ok" });
+              }
+              return r.ok ? null : (r.errores[0] ?? "No se pudo anotar");
+            }} />
+        )}
+        {hoja === "platos" && (
+          <HojaPlatos menus={p.menus} b={b} c={p.c} onCerrar={() => setHoja(null)}
+            onAgregar={async elegidos => {
+              const r = await p.onAnotarMenus(elegidos.map(m => m.id));
+              if (!r.ok) return r.anotados === 0 && r.omitidos ? "Esos platos no tienen alimentos que existan" : "No se pudo guardar en el teléfono";
+              setHoja(null);
+              const nombre = elegidos.length === 1 ? (elegidos[0]?.nombre ?? "Plato") : `${elegidos.length} platos`;
+              p.onAviso(r.omitidos
+                ? { texto: `${nombre} anotado(s); ${r.omitidos} alimento(s) ya no existen`, tipo: "warn" }
+                : { texto: `${nombre} anotado${elegidos.length === 1 ? "" : "s"}`, tipo: "ok" });
+              return null;
+            }} />
+        )}
       </Modal>
     </>
   );
@@ -93,105 +98,141 @@ function Opcion(p: { texto: string; d: string; onPress: () => void; b: B; c: Col
   );
 }
 
-function Cabecera(p: { titulo: string; onCerrar: () => void; b: B; c: Colores }) {
-  return (
-    <View style={p.b.cabecera}>
-      <Text style={p.b.titulo} accessibilityRole="header">{p.titulo}</Text>
-      <Pressable onPress={p.onCerrar} style={p.b.cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
-        <Ionicons name="close" size={size.iconLarge} color={p.c.muted} />
-      </Pressable>
-    </View>
-  );
-}
-
-function HojaAlimentos(p: {
-  alimentos: Alimento[]; onAnotar: (entrada: Omit<EntradaComida, "fecha">) => Promise<Resultado<Registro>>;
-  onCerrar: () => void; b: B; e: E; c: Colores;
+/** La hoja que sube desde abajo sobre un velo oscuro. Tocar el velo la cierra. */
+function Hoja<T>(p: {
+  titulo: string; icono: string; datos: T[]; clave: (x: T) => string; vacio: string;
+  filtrar: (x: T, q: string) => boolean; fila: (x: T) => React.ReactElement;
+  elegidos: number; onAgregar: () => Promise<string | null>; onCerrar: () => void; b: B; c: Colores;
 }) {
-  const { b, e, c } = p;
+  const { b, c } = p;
+  const insets = useSafeAreaInsets();
+  const [buscando, setBuscando] = useState(false);
   const [busca, setBusca] = useState("");
-  const [elegido, setElegido] = useState<Alimento | null>(null);
-  const [gramosTxt, setGramosTxt] = useState("");
-  const [estado, setEstado] = useState<Estado>("cocido");
   const [error, setError] = useState<string | null>(null);
-  const lista = useMemo(() => {
-    const q = normalizar(busca);
-    return [...p.alimentos].filter(a => !q || normalizar(a.nombre).includes(q)).sort((x, y) => x.nombre.localeCompare(y.nombre, "es"));
-  }, [busca, p.alimentos]);
-  const gramos = numero(gramosTxt);
+  const [enviando, setEnviando] = useState(false);
+  const q = normalizar(busca);
+  const lista = q ? p.datos.filter(x => p.filtrar(x, q)) : p.datos;
 
-  if (elegido) {
-    // La misma cuenta que se va a anotar.
-    const n = gramos > 0 ? Core.nutrientes(elegido, gramos, estado) : null;
-    return (
+  return (
+    <View style={[b.fondoHoja, { paddingTop: insets.top + space.section }]}>
+      <Pressable style={b.velo2} onPress={p.onCerrar} accessibilityLabel="Cerrar" />
       <View style={b.hoja}>
-        <Cabecera titulo={elegido.nombre} onCerrar={p.onCerrar} b={b} c={c} />
-        <Text style={e.etiqueta}>Gramos</Text>
-        <TextInput style={e.campo} value={gramosTxt} onChangeText={setGramosTxt} keyboardType="decimal-pad" autoFocus
-          placeholder="120" placeholderTextColor={c.muted} />
-        {!!elegido.factorCocido && (
-          <View style={[e.segmento, e.espacioAbajo]}>
-            {(["cocido", "crudo"] as const).map(v => (
-              <Pressable key={v} onPress={() => setEstado(v)} style={[e.segBoton, estado === v && e.segOn]}>
-                <Text style={[e.texto, estado === v && e.segOnTexto]}>{v === "cocido" ? "Cocido" : "Crudo"}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <View style={e.vista}>
-          <Text style={e.texto}>
-            {n ? `${fmt(n.kcal)} kcal · P ${fmt(n.prot, 1)} · C ${fmt(n.carb, 1)} · G ${fmt(n.grasa, 1)}` : "Escribe los gramos."}
-          </Text>
-        </View>
-        {error && <Text style={[e.aviso, e.espacioAbajo, { color: c.warn }]}>{error}</Text>}
-        <View style={e.fila}>
-          <Pressable onPress={() => { setElegido(null); setError(null); }} style={({ pressed }) => [e.secundarioBoton, e.mitad, pressed && e.presionado]}>
-            <Text style={e.texto}>Otro alimento</Text>
+        <View style={b.cabecera}>
+          <Svg width={size.iconLarge} height={size.iconLarge} viewBox="0 0 24 24"><Path d={p.icono} fill={c.icon} /></Svg>
+          <Text style={b.titulo} accessibilityRole="header">{p.titulo}</Text>
+          <Pressable onPress={() => { setBuscando(v => !v); setBusca(""); }} style={({ pressed }) => [b.lupa, pressed && b.presionado]}
+            accessibilityRole="button" accessibilityLabel={buscando ? "Dejar de buscar" : "Buscar"}>
+            <Ionicons name={buscando ? "close" : "search"} size={size.icon} color={c.icon} />
           </Pressable>
-          <Pressable style={({ pressed }) => [e.primario, e.mitad, pressed && e.presionado]}
-            onPress={async () => {
-              const r = await p.onAnotar({ foodId: elegido.id, gramos: gramosTxt.trim() === "" ? NaN : gramos, estado });
-              if (!r.ok) setError(r.errores[0] ?? "No se pudo anotar");
-            }}>
-            <Text style={e.primarioTexto}>Anotar</Text>
+        </View>
+        {buscando && (
+          <TextInput style={b.busca} value={busca} onChangeText={setBusca} placeholder="Buscar" placeholderTextColor={c.muted}
+            autoFocus autoCorrect={false} />
+        )}
+        <FlatList data={lista} keyExtractor={p.clave} keyboardShouldPersistTaps="handled" style={b.lista}
+          contentContainerStyle={[b.listaContenido, { paddingBottom: size.tabBar + insets.bottom }]}
+          ListEmptyComponent={<Text style={b.vacio}>{q ? "No hay nada con ese nombre." : p.vacio}</Text>}
+          renderItem={({ item }) => p.fila(item)} />
+        <View style={[b.pie, { paddingBottom: space.bar + insets.bottom }]} pointerEvents="box-none">
+          <Degradado color={c.bg} id="fondoHoja" />
+          {error && <Text style={b.error}>{error}</Text>}
+          <Pressable disabled={!p.elegidos || enviando}
+            onPress={async () => { setEnviando(true); setError(await p.onAgregar()); setEnviando(false); }}
+            style={({ pressed }) => [b.agregar, (!p.elegidos || enviando) && b.apagado, pressed && b.presionado]}
+            accessibilityRole="button" accessibilityState={{ disabled: !p.elegidos }}>
+            <Text style={b.agregarTexto}>{p.elegidos ? `Agregar (${p.elegidos})` : "Agregar"}</Text>
           </Pressable>
         </View>
       </View>
-    );
-  }
-
-  return (
-    <View style={b.hoja}>
-      <Cabecera titulo="Alimentos" onCerrar={p.onCerrar} b={b} c={c} />
-      <TextInput style={e.campo} value={busca} onChangeText={setBusca} placeholder="Buscar" placeholderTextColor={c.muted} autoCorrect={false} />
-      <FlatList data={lista} keyExtractor={a => a.id} keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={e.vacio}>No hay alimentos con ese nombre.</Text>}
-        renderItem={({ item: a }) => (
-          <Pressable onPress={() => { setElegido(a); setGramosTxt(a.porcion ? String(a.porcion) : ""); setEstado("cocido"); }} style={e.opcion}>
-            <Text style={e.texto}>{a.nombre}</Text>
-            <Text style={e.secundario}>{fmt(a.kcal)} kcal · P {fmt(a.prot, 1)} / 100 g</Text>
-          </Pressable>
-        )} />
     </View>
   );
 }
 
-function HojaPlatos(p: { menus: MenuVista[]; onElegir: (m: MenuVista) => void; onCerrar: () => void; b: B; e: E; c: Colores }) {
-  const { b, e, c } = p;
+/** Lo que aporta: gramos, kcal y P/C/G con su chip de letra, como en el diseño. */
+function Etiquetas({ a, marcado, b }: { a: Aporte; marcado: boolean; b: B }) {
   return (
-    <View style={b.hoja}>
-      <Cabecera titulo="Platos" onCerrar={p.onCerrar} b={b} c={c} />
-      <FlatList data={p.menus} keyExtractor={m => m.id}
-        ListEmptyComponent={<Text style={e.vacio}>Todavía no hay platos. Se arman en Plan → Registrar comida: junta alimentos en el plato y "Guardar menú".</Text>}
-        renderItem={({ item: m }) => (
-          <Pressable onPress={() => p.onElegir(m)} style={e.opcion} accessibilityRole="button" accessibilityHint="Lo anota en el día">
-            <Text style={e.texto}>{m.nombre}</Text>
-            <Text style={e.secundario}>
-              {m.items} alimento(s) · {fmt(m.kcal)} kcal · P {fmt(m.prot, 1)}{m.faltan ? ` · ${m.faltan} ya no existe(n)` : ""}
-            </Text>
-          </Pressable>
-        )} />
+    <View style={b.etiquetas}>
+      <Text style={b.etiqueta}>{fmt(a.gramos)}g</Text>
+      <Text style={b.etiqueta}>{fmt(a.kcal)}kcal</Text>
+      {([["P", a.prot], ["C", a.carb], ["G", a.grasa]] as const).map(([l, v]) => (
+        <View key={l} style={b.macro}>
+          <View style={[b.letra, marcado && b.letraMarcada]}><Text style={b.letraTexto}>{l}</Text></View>
+          <Text style={b.etiqueta}>{fmt(v, 1)}</Text>
+        </View>
+      ))}
     </View>
+  );
+}
+
+function Fila(p: { nombre: string; aporte: Aporte; marcado: boolean; onPress: () => void; b: B; c: Colores; children?: React.ReactNode }) {
+  const { b } = p;
+  return (
+    <Pressable onPress={p.onPress} style={[b.fila, p.marcado && b.filaMarcada]}
+      accessibilityRole="checkbox" accessibilityState={{ checked: p.marcado }}>
+      <View style={b.filaArriba}>
+        <Text style={b.nombre} numberOfLines={1}>{p.nombre}</Text>
+        {p.marcado && <Ionicons name="checkmark" size={size.icon} color={p.c.accent} />}
+      </View>
+      <Etiquetas a={p.aporte} marcado={p.marcado} b={b} />
+      {p.children}
+    </Pressable>
+  );
+}
+
+const porcionDe = (a: Alimento) => a.porcion ?? 100;
+
+function HojaAlimentos(p: {
+  alimentos: Alimento[]; onAgregar: (entradas: Omit<EntradaComida, "fecha">[]) => Promise<string | null>;
+  onCerrar: () => void; b: B; c: Colores;
+}) {
+  const [elegidos, setElegidos] = useState<string[]>([]);
+  const lista = useMemo(() => [...p.alimentos].sort((x, y) => x.nombre.localeCompare(y.nombre, "es")).map(a => {
+    // La misma cuenta que se va a anotar: su porción, cocido.
+    const g = porcionDe(a);
+    return { a, aporte: { gramos: g, ...Core.nutrientes(a, g, "cocido") } };
+  }), [p.alimentos]);
+  const alternar = (id: string) => setElegidos(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
+  return (
+    <Hoja titulo="Registrar alimentos" icono={MANZANA} datos={lista} clave={x => x.a.id}
+      vacio="No hay alimentos todavía." filtrar={(x, q) => normalizar(x.a.nombre).includes(q)}
+      fila={x => <Fila nombre={x.a.nombre} aporte={x.aporte} marcado={elegidos.includes(x.a.id)} onPress={() => alternar(x.a.id)} b={p.b} c={p.c} />}
+      elegidos={elegidos.length} onCerrar={p.onCerrar} b={p.b} c={p.c}
+      onAgregar={() => p.onAgregar(elegidos.flatMap(id => {
+        const a = p.alimentos.find(x => x.id === id);
+        return a ? [{ foodId: a.id, gramos: porcionDe(a), estado: "cocido" as const }] : [];
+      }))} />
+  );
+}
+
+function HojaPlatos(p: { menus: MenuVista[]; onAgregar: (m: MenuVista[]) => Promise<string | null>; onCerrar: () => void; b: B; c: Colores }) {
+  const { b } = p;
+  const [elegidos, setElegidos] = useState<string[]>([]);
+  const alternar = (id: string) => setElegidos(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
+  return (
+    <Hoja titulo="Registrar platos" icono={BOWL} datos={p.menus} clave={m => m.id}
+      vacio={'Todavía no hay platos. Se arman en Plan → Registrar comida: junta alimentos en el plato y "Guardar menú".'}
+      filtrar={(m, q) => normalizar(m.nombre).includes(q)}
+      fila={m => {
+        const marcado = elegidos.includes(m.id);
+        return (
+          <Fila nombre={m.nombre} aporte={m} marcado={marcado} onPress={() => alternar(m.id)} b={b} c={p.c}>
+            {/* Al elegirlo se ve qué trae, como en el diseño. */}
+            {marcado && (
+              <View style={b.hijos}>
+                {m.detalle.map((d, i) => (
+                  <View key={i} style={b.hijo}>
+                    <Text style={b.nombre} numberOfLines={1}>{d.nombre}</Text>
+                    <Etiquetas a={d} marcado b={b} />
+                  </View>
+                ))}
+                {!!m.faltan && <Text style={b.etiqueta}>{m.faltan} alimento(s) ya no existen y no se anotan</Text>}
+              </View>
+            )}
+          </Fila>
+        );
+      }}
+      elegidos={elegidos.length} onCerrar={p.onCerrar} b={b} c={p.c}
+      onAgregar={() => p.onAgregar(p.menus.filter(m => elegidos.includes(m.id)))} />
   );
 }
 
