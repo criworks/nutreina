@@ -39,6 +39,7 @@ export function estilos(c: Colores) {
     segTexto: { color: c.muted, fontSize: font.size.caption, ...fuente.medium },
     segOnTexto: { color: c.ink },
     item: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.md },
+    quedaria: { marginTop: space.xs, lineHeight: font.size.caption * font.lineHeight },
     total: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.xs },
     opcion: { paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.item, gap: space.xxs },
     // Botones

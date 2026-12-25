@@ -6,7 +6,6 @@ export default function LayoutPlan() {
   return (
     <Stack screenOptions={opciones}>
       <Stack.Screen name="index" options={{ headerShown: false, title: "Plan" }} />
-      <Stack.Screen name="registrar" options={{ title: "Registrar comida" }} />
       <Stack.Screen name="alimentos" options={{ title: "Alimentos" }} />
       <Stack.Screen name="alimento" options={{ title: "Alimento" }} />
       <Stack.Screen name="platos" options={{ title: "Platos" }} />
