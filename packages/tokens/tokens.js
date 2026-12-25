@@ -56,18 +56,22 @@ const color = {
 };
 
 // Medidas en píxeles (en React Native son puntos).
-const radius = { card: 14, control: 10, pill: 99 };
-const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, page: 16 };
+const radius = { card: 14, control: 10, chip: 6, pill: 99 };
+const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, page: 16, section: 32 };
 const size = {
   control: 46,      // alto mínimo de campos y botones: se toca con el pulgar
   iconButton: 38,
   maxWidth: 640,    // ancho máximo del contenido en pantallas grandes
-  barHeight: 12     // barras de progreso
+  barHeight: 12,    // barras de progreso
+  barThin: 6,       // barras finas de la card de métricas
+  ring: 56,         // anillo de calorías
+  ringStroke: 10,
+  chip: 16          // chip de letra (P, C, G): ancho; el alto lo da el texto
 };
 const font = {
   family: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
   lineHeight: 1.45,
-  size: { caption: 12, small: 13.6, body: 16, title: 18.4, stat: 21.6 },
+  size: { micro: 10, caption: 12, small: 13.6, data: 14, body: 16, title: 18.4, stat: 21.6, hero: 36 },
   weight: { regular: "400", semibold: "600", bold: "700" }
 };
 

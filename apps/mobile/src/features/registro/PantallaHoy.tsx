@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Core from "@nutreina/core";
-import type { Alimento, Estado, Metas, Simulacion, Totales } from "@nutreina/core";
+import type { Alimento, Estado, Simulacion } from "@nutreina/core";
 import { font } from "@nutreina/tokens";
 import { useTema, type Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
@@ -13,6 +13,7 @@ import { useDia, type ItemPlatoVista, type MenuVista } from "./useDia";
 import { estilos, type E } from "./estilos";
 import { fechaLarga } from "../../lib/fechas";
 import { EditarRegistro } from "./EditarRegistro";
+import { MetricasDia } from "./MetricasDia";
 
 export function PantallaHoy() {
   const t = useTema();
@@ -109,9 +110,7 @@ export function PantallaHoy() {
           </Pressable>
         </View>
 
-        <View style={e.tarjeta}>
-          <Resumen metas={dia.metas} totales={dia.totales} e={e} c={t.c} />
-        </View>
+        <MetricasDia metas={dia.metas} totales={dia.totales} c={t.c} />
 
         <View style={e.tarjeta}>
           <Text style={e.subtitulo}>Registrar una comida</Text>
@@ -226,48 +225,6 @@ export function PantallaHoy() {
   );
 }
 
-
-function Resumen({ metas, totales, e, c }: { metas: Metas; totales: Totales; e: E; c: Colores }) {
-  return (
-    <>
-      <Barra etiqueta="Calorías" valor={totales.kcal} meta={metas.kcal} unidad="kcal" dec={0} color={c.accent} e={e} c={c} />
-      <Barra etiqueta="Proteína" valor={totales.prot} meta={metas.prot} unidad="g" dec={1} color={c.prot} e={e} c={c} sinExceso />
-      {metas.pauta && metas.carb != null && (
-        <Barra etiqueta="Carbohidratos" valor={totales.carb} meta={metas.carb} unidad="g" dec={0} color={c.carb} e={e} c={c} />
-      )}
-      {metas.pauta && metas.grasa != null && (
-        <Barra etiqueta="Grasa" valor={totales.grasa} meta={metas.grasa} unidad="g" dec={0} color={c.fat} e={e} c={c} />
-      )}
-    </>
-  );
-}
-
-// Igual que la web: pasarse se pinta en warn (salvo en proteína, donde pasarse no es problema).
-function Barra(p: { etiqueta: string; valor: number; meta: number; unidad: string; dec: number; color: string; e: E; c: Colores; sinExceso?: boolean }) {
-  const { e, c } = p;
-  const pct = p.meta > 0 ? Math.min(100, (p.valor / p.meta) * 100) : 0;
-  const resta = p.meta - p.valor;
-  const pasado = resta < 0;
-  return (
-    <View style={e.barraBloque}>
-      <View style={e.filaEntre}>
-        <Text style={e.texto}>{p.etiqueta}</Text>
-        <Text style={e.texto}>
-          <Text style={e.negrita}>{fmt(p.valor, p.dec)}</Text>
-          <Text style={e.secundario}> / {fmt(p.meta, p.dec)} {p.unidad}</Text>
-        </Text>
-      </View>
-      <View style={e.pista}>
-        <View style={[e.relleno, { width: `${pct}%`, backgroundColor: pasado && !p.sinExceso ? c.warn : p.color }]} />
-      </View>
-      <Text style={e.secundario}>
-        {pasado
-          ? <>Te pasaste por <Text style={{ color: c.warn, fontWeight: font.weight.bold }}>{fmt(-resta, p.dec)} {p.unidad}</Text></>
-          : <>Faltan <Text style={{ color: c.ink, fontWeight: font.weight.bold }}>{fmt(resta, p.dec)} {p.unidad}</Text></>}
-      </Text>
-    </View>
-  );
-}
 
 function Vista(p: { alimento: Alimento; gramos: number; estado: Estado; s: Simulacion; pauta: boolean; conPlato: boolean; e: E; c: Colores }) {
   const { alimento, gramos, estado, s, e } = p;
