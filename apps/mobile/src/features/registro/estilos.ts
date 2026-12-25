@@ -179,14 +179,14 @@ export function estilosBoton(c: Colores) {
     },
     letraMarcada: { backgroundColor: c.chip },
     letraTexto: { color: c.muted, fontSize: font.size.micro, ...fuente.medium },
+    // Bloque de "Confirmar gramos", como los de Editar plato: nombre arriba, gramos abajo.
+    bloque: { backgroundColor: c.card, borderRadius: radius.item, padding: space.md, gap: space.md },
+    filaGramos: { flexDirection: "row", alignItems: "center", gap: space.md },
     gramos: {
-      width: size.timeColumn * 2, flexGrow: 0, minHeight: size.pill, paddingHorizontal: space.md, borderRadius: radius.item,
-      backgroundColor: c.bg, color: c.ink, fontSize: font.size.data, textAlign: "right", ...fuente.bold
+      backgroundColor: c.bg, borderRadius: radius.item, minHeight: size.control, paddingHorizontal: space.xl,
+      width: size.control * 2, textAlign: "right", color: c.ink, fontSize: font.size.data, ...fuente.regular
     },
-    estados: { flexDirection: "row", gap: space.xs },
-    estadoBoton: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.bg },
-    estadoOn: { backgroundColor: c.accent },
-    estadoOnTexto: { color: c.accentInk },
+    unidad: { color: c.ink, fontSize: font.size.data, ...fuente.regular },
     hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
     hijo: { gap: space.xs },
     pie: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space.bar, gap: space.md },

@@ -156,8 +156,9 @@ login, salvo que la persona decida otra cosa.
   abre una hoja desde abajo con la lista; se marcan uno o varios y "Agregar (n)" los anota
   juntos, en una sola escritura (`anotarAlimentos()` / `anotarMenus()` en el store, todo por
   `registrarComida()`). Los alimentos pasan antes por "Confirmar gramos" (pedido por la persona,
-  2026-12-25): cada uno parte de su `porcion` (o 100 g) y cocido, se puede cambiar gramos y
-  crudo/cocido, y los valores se recalculan con `Core.nutrientes()`. Esos gramos valen solo
+  2026-12-25): cada uno parte de su `porcion` (o 100 g), en bloques como los de "Editar plato"
+  (nombre arriba, gramos abajo), y los valores se recalculan con `Core.nutrientes()`. No pide
+  crudo/cocido: eso ya viene en el alimento (la persona anota "crudo" y "cocido" por separado). Esos gramos valen solo
   para el registro: **el alimento guardado y su porción habitual no se tocan**. Un menú entra
   tal cual con su nombre como plato. "Anotar plato" del borrador en
   Registrar comida agrupa como "Plato".

@@ -2,7 +2,7 @@
 // en el día que se está viendo, eligiendo entre lo que ya existe. Cada opción abre una
 // hoja con la lista: se tocan uno o varios y "Agregar (n)". Los alimentos pasan por un
 // paso para confirmar los gramos de cada uno (parte de su porción habitual; cambiarla no
-// toca el alimento guardado). Un plato guardado entra tal cual, con su nombre.
+// toca el alimento guardado; crudo o cocido ya viene en el alimento). Un plato guardado entra tal cual, con su nombre.
 // Todo pasa por Core.registrarComida (vía el store). Informa, no impide.
 import { useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import * as Core from "@nutreina/core";
-import type { Alimento, EntradaComida, Estado, Registro, Resultado } from "@nutreina/core";
+import type { Alimento, EntradaComida, Registro, Resultado } from "@nutreina/core";
 import { size, space } from "@nutreina/tokens";
 import type { Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
@@ -219,50 +219,40 @@ function HojaAlimentos(p: {
   );
 }
 
-/** Confirmar los gramos de lo elegido. Parte de la porción habitual; si se cambia, vale
- * solo para este registro: el alimento guardado no se toca. Los valores se recalculan
- * con Core.nutrientes, la misma cuenta que se anota. */
+/** Confirmar los gramos de lo elegido, en bloques como los de "Editar plato": el nombre
+ * arriba y los gramos abajo. Parte de la porción habitual; si se cambia, vale solo para
+ * este registro: el alimento guardado no se toca. Crudo o cocido ya viene en el alimento
+ * (la persona los anota por separado), así que se anota tal cual. Los valores se
+ * recalculan con Core.nutrientes, la misma cuenta que se anota. */
 function ConfirmarGramos(p: {
   alimentos: Alimento[]; onAnotar: (entradas: Omit<EntradaComida, "fecha">[]) => Promise<string | null>;
   onVolver: () => void; onCerrar: () => void; b: B; c: Colores;
 }) {
   const { b, c } = p;
   const [gramos, setGramos] = useState<Record<string, string>>(() => Object.fromEntries(p.alimentos.map(a => [a.id, String(porcionDe(a))])));
-  const [estados, setEstados] = useState<Record<string, Estado>>({});
   return (
     <Hoja titulo="Confirmar gramos" icono={MANZANA} datos={p.alimentos} clave={a => a.id} vacio="" filtrar={() => true}
       onVolver={p.onVolver} boton={n => `Anotar (${n})`} elegidos={p.alimentos.length} onCerrar={p.onCerrar} b={b} c={c}
       fila={a => {
         const txt = gramos[a.id] ?? "";
         const g = numero(txt);
-        const estado = estados[a.id] ?? "cocido";
-        const n = g > 0 ? Core.nutrientes(a, g, estado) : null;
+        const n = g > 0 ? Core.nutrientes(a, g, "cocido") : null;
         return (
-          <View style={[b.fila, b.filaMarcada]}>
-            <View style={b.filaArriba}>
-              <Text style={b.nombre} numberOfLines={1}>{a.nombre}</Text>
+          <View style={b.bloque}>
+            <Text style={b.nombre} numberOfLines={1}>{a.nombre}</Text>
+            <View style={b.filaGramos}>
               <TextInput style={b.gramos} value={txt} onChangeText={t => setGramos(v => ({ ...v, [a.id]: t }))}
                 keyboardType="decimal-pad" selectTextOnFocus accessibilityLabel={`Gramos de ${a.nombre}`} />
-              <Text style={b.etiqueta}>g</Text>
+              <Text style={b.unidad}>g</Text>
             </View>
-            {!!a.factorCocido && (
-              <View style={b.estados}>
-                {(["cocido", "crudo"] as const).map(v => (
-                  <Pressable key={v} onPress={() => setEstados(x => ({ ...x, [a.id]: v }))}
-                    style={[b.estadoBoton, estado === v && b.estadoOn]} accessibilityRole="radio" accessibilityState={{ selected: estado === v }}>
-                    <Text style={[b.etiqueta, estado === v && b.estadoOnTexto]}>{v === "cocido" ? "Cocido" : "Crudo"}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            {n ? <Etiquetas a={{ gramos: g, ...n }} marcado b={b} /> : <Text style={b.etiqueta}>Escribe los gramos</Text>}
+            {n ? <Etiquetas a={{ gramos: g, ...n }} marcado b={b} /> : <Text style={b.etiqueta}>Indica los gramos</Text>}
           </View>
         );
       }}
       onAgregar={async () => {
         const malo = p.alimentos.find(a => !(numero(gramos[a.id] ?? "") > 0));
         if (malo) return `Revisa los gramos de ${malo.nombre}`;
-        return p.onAnotar(p.alimentos.map(a => ({ foodId: a.id, gramos: numero(gramos[a.id] ?? ""), estado: estados[a.id] ?? "cocido" })));
+        return p.onAnotar(p.alimentos.map(a => ({ foodId: a.id, gramos: numero(gramos[a.id] ?? ""), estado: "cocido" as const })));
       }} />
   );
 }
