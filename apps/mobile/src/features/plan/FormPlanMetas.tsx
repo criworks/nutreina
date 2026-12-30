@@ -100,10 +100,10 @@ function Formulario(props: { plan: Plan | null; enUso: boolean; perfil: Perfil; 
           <View style={e.calculo}>
             {calculo ? (
               <>
-                <Text style={e.texto}>Meta: {fmt(calculo.kcal)} kcal · {fmt(calculo.prot)} g proteína</Text>
+                <Text style={e.texto}>Meta: {fmt(calculo.kcal)} kcal · P {fmt(calculo.prot)} · C {fmt(calculo.carb)} · G {fmt(calculo.grasa)}</Text>
                 <Text style={e.nota}>
                   Con tu perfil ({fmt(props.perfil.peso, 1)} kg, {fmt(props.perfil.estatura)} cm, {props.perfil.edad} años): metabolismo basal {fmt(calculo.tmb)} kcal × {fmt(Number(v.actividad.replace(",", ".")), 2)} de actividad = mantención {fmt(calculo.mant)} kcal.
-                  Sin meta de carbohidratos ni grasa: en Hoy se muestran solo calorías y proteína.
+                  Lo que queda después de la proteína se reparte entre carbos y grasa en la misma proporción que la pauta de la nutricionista.
                 </Text>
               </>
             ) : <Text style={e.nota}>Completa los números para ver la meta.</Text>}
