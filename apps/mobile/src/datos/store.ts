@@ -110,14 +110,14 @@ export async function anotarMenus(ids: string[], fecha: string): Promise<{ ok: b
   return { ok, anotados: ok ? nuevos.length : 0, omitidos };
 }
 
-/** Anota varios alimentos sueltos de una vez (Hoy → Alimentos), a la misma hora y en una
- * sola escritura. Cada uno pasa por Core.registrarComida; si uno no valida, no se anota
+/** Anota varios alimentos sueltos de una vez (Hoy → Alimentos), en una sola escritura.
+ * Cada uno lleva la hora que se confirmó para él; si no trae, la de ahora redondeada. Cada uno pasa por Core.registrarComida; si uno no valida, no se anota
  * ninguno y se informa cuál. */
 export async function anotarAlimentos(entradas: EntradaComida[]): Promise<Resultado<Registro[]>> {
   if (estado.fase !== "listo") return falla("Todavía cargando");
   const { foods, log } = estado.datos;
   const hora = horaAnotacion();
-  const rs = entradas.map(en => Core.registrarComida({ hora, ...en }, { alimentos: foods, id: nuevoId() }));
+  const rs = entradas.map(en => Core.registrarComida({ ...en, hora: en.hora ?? hora }, { alimentos: foods, id: nuevoId() }));
   const malo = rs.find(r => !r.ok || !r.valor);
   if (malo) return { ok: false, errores: malo.errores, advertencias: [], valor: null };
   const nuevos = rs.map(r => r.valor as Registro);

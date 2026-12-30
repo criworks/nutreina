@@ -187,6 +187,11 @@ export function estilosBoton(c: Colores) {
       width: size.control * 2, textAlign: "right", color: c.ink, fontSize: font.size.data, ...fuente.regular
     },
     unidad: { color: c.ink, fontSize: font.size.data, ...fuente.regular },
+    reloj: { marginLeft: space.md },
+    hora: {
+      backgroundColor: c.bg, borderRadius: radius.item, minHeight: size.control, paddingHorizontal: space.xl,
+      width: size.control * 2, textAlign: "center", color: c.ink, fontSize: font.size.data, ...fuente.regular
+    },
     hijos: { borderLeftWidth: 1, borderLeftColor: c.line, paddingLeft: space.md, gap: space.xs },
     hijo: { gap: space.xs },
     pie: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space.bar, gap: space.md },

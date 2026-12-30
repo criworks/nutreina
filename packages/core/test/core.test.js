@@ -322,6 +322,19 @@ test("registrarComida guarda hora y plato si vienen, y los valida", () => {
   assert.equal(C.registrarComida({ ...base, plato: { id: "p", nombre: "" } }, { alimentos, id: "d" }).ok, false);
 });
 
+test("leerHora: lo escrito se redondea igual que la hora por defecto", () => {
+  assert.equal(C.leerHora("16:15"), "16:30");
+  assert.equal(C.leerHora("16:14"), "16:00");
+  assert.equal(C.leerHora("16:44"), "16:30");
+  assert.equal(C.leerHora("16:45"), "17:00");
+  for (const t of ["16.15", "16,15", "16h15", "16 15", "1615", " 16:15 "]) assert.equal(C.leerHora(t), "16:30", t);
+  assert.equal(C.leerHora("915"), "09:30");
+  assert.equal(C.leerHora("9"), "09:00");
+  assert.equal(C.leerHora("9:"), "09:00");
+  assert.equal(C.leerHora("23:50"), "23:30");
+  for (const t of ["", "24:00", "12:60", "abc", "12345", "-1", null]) assert.equal(C.leerHora(t), null, String(t));
+});
+
 test("agruparDia: bloques por hora, platos juntos y lo viejo sin hora primero", () => {
   const r = (id, extra) => ({ id, fecha: "2026-12-25", foodId: "pollo", gramos: 100, estado: "cocido", ...extra });
   const log = [

@@ -1,7 +1,7 @@
 // Botón redondo de Hoy (diseño de Figma): se abre en "Alimentos" y "Platos" para anotar
 // en el día que se está viendo, eligiendo entre lo que ya existe. Cada opción abre una
 // hoja con la lista: se tocan uno o varios y "Agregar (n)". Los alimentos pasan por un
-// paso para confirmar los gramos de cada uno (parte de su porción habitual; cambiarla no
+// paso para confirmar los gramos y la hora de cada uno (parte de su porción habitual; cambiarla no
 // toca el alimento guardado; crudo o cocido ya viene en el alimento). Un plato guardado entra tal cual, con su nombre.
 // Todo pasa por Core.registrarComida (vía el store). Informa, no impide.
 import { useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import type { Alimento, EntradaComida, Registro, Resultado } from "@nutreina/cor
 import { size, space } from "@nutreina/tokens";
 import type { Colores } from "../../tema";
 import { fmt, numero } from "../../lib/formato";
+import { horaAnotacion } from "../../datos/entorno";
 import { Degradado, useAccionBarra } from "../navegacion";
 import { estilosBoton } from "./estilos";
 import type { Aporte, MenuVista } from "./useDia";
@@ -224,9 +225,11 @@ function HojaAlimentos(p: {
   );
 }
 
-/** Confirmar los gramos de lo elegido, en bloques como los de "Editar plato": el nombre
- * arriba y los gramos abajo. Parte de la porción habitual; si se cambia, vale solo para
- * este registro: el alimento guardado no se toca. Crudo o cocido ya viene en el alimento
+/** Confirmar los gramos y la hora de lo elegido, en bloques como los de "Editar plato": el
+ * nombre arriba y los gramos y la hora abajo. Parte de la porción habitual; si se cambia,
+ * vale solo para este registro: el alimento guardado no se toca. La hora parte de la de
+ * ahora redondeada a la media hora, y la que se escribe se redondea igual
+ * (Core.leerHora: 16:15 → 16:30, 16:14 → 16:00) al salir del campo y al anotar. Crudo o cocido ya viene en el alimento
  * (la persona los anota por separado), así que se anota tal cual. Los valores se
  * recalculan con Core.nutrientes, la misma cuenta que se anota. */
 function ConfirmarGramos(p: {
@@ -235,8 +238,10 @@ function ConfirmarGramos(p: {
 }) {
   const { b, c } = p;
   const [gramos, setGramos] = useState<Record<string, string>>(() => Object.fromEntries(p.alimentos.map(a => [a.id, String(porcionDe(a))])));
+  const [horas, setHoras] = useState<Record<string, string>>(() => { const h = horaAnotacion(); return Object.fromEntries(p.alimentos.map(a => [a.id, h])); });
+  const redondear = (id: string) => setHoras(v => { const h = Core.leerHora(v[id] ?? ""); return h ? { ...v, [id]: h } : v; });
   return (
-    <Hoja titulo="Confirmar gramos" icono={MANZANA} datos={p.alimentos} clave={a => a.id} vacio="" filtrar={() => true}
+    <Hoja titulo="Confirmar gramos y hora" icono={MANZANA} datos={p.alimentos} clave={a => a.id} vacio="" filtrar={() => true}
       onVolver={p.onVolver} boton={n => `Anotar (${n})`} elegidos={p.alimentos.length} onCerrar={p.onCerrar} b={b} c={c}
       fila={a => {
         const txt = gramos[a.id] ?? "";
@@ -249,15 +254,25 @@ function ConfirmarGramos(p: {
               <TextInput style={b.gramos} value={txt} onChangeText={t => setGramos(v => ({ ...v, [a.id]: t }))}
                 keyboardType="decimal-pad" selectTextOnFocus accessibilityLabel={`Gramos de ${a.nombre}`} />
               <Text style={b.unidad}>g</Text>
+              <Ionicons name="time-outline" size={size.icon} color={c.icon} style={b.reloj} />
+              <TextInput style={b.hora} value={horas[a.id] ?? ""} onChangeText={t => setHoras(v => ({ ...v, [a.id]: t }))}
+                onBlur={() => redondear(a.id)} placeholder="HH:MM" placeholderTextColor={c.muted}
+                keyboardType={Platform.OS === "ios" ? "numbers-and-punctuation" : "decimal-pad"} selectTextOnFocus maxLength={5} accessibilityLabel={`Hora de ${a.nombre}`} />
             </View>
             {n ? <Etiquetas a={{ gramos: g, ...n }} marcado b={b} /> : <Text style={b.etiqueta}>Indica los gramos</Text>}
+            {!Core.leerHora(horas[a.id] ?? "") && <Text style={b.etiqueta}>Indica la hora, por ejemplo 16:30</Text>}
           </View>
         );
       }}
       onAgregar={async () => {
         const malo = p.alimentos.find(a => !(numero(gramos[a.id] ?? "") > 0));
         if (malo) return `Revisa los gramos de ${malo.nombre}`;
-        return p.onAnotar(p.alimentos.map(a => ({ foodId: a.id, gramos: numero(gramos[a.id] ?? ""), estado: "cocido" as const })));
+        const sinHora = p.alimentos.find(a => !Core.leerHora(horas[a.id] ?? ""));
+        if (sinHora) return `Revisa la hora de ${sinHora.nombre}`;
+        setHoras(v => Object.fromEntries(Object.entries(v).map(([id, t]) => [id, Core.leerHora(t) ?? t])));
+        return p.onAnotar(p.alimentos.map(a => ({
+          foodId: a.id, gramos: numero(gramos[a.id] ?? ""), estado: "cocido" as const, hora: Core.leerHora(horas[a.id] ?? "") ?? undefined
+        })));
       }} />
   );
 }
