@@ -88,15 +88,16 @@ export async function quitarRegistro(id: string): Promise<boolean> {
 }
 
 /** Anota varios menús guardados de una vez (Hoy → Platos): cada uno queda agrupado con su
- * nombre, todos a la misma hora y en una sola escritura. Los alimentos que ya no existen
+ * nombre y su hora (la confirmada en Hoy; si no trae, la de ahora redondeada), todo en una
+ * sola escritura. Los alimentos que ya no existen
  * se omiten. Si guardar falla, no queda nada a medias. */
-export async function anotarMenus(ids: string[], fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
+export async function anotarMenus(elegidos: { id: string; hora?: string }[], fecha: string): Promise<{ ok: boolean; anotados: number; omitidos: number }> {
   if (estado.fase !== "listo") return { ok: false, anotados: 0, omitidos: 0 };
   const { menus, foods, log } = estado.datos;
-  const hora = horaAnotacion();
+  const ahora = horaAnotacion();
   let omitidos = 0;
   const nuevos: Registro[] = [];
-  for (const id of ids) {
+  for (const { id, hora = ahora } of elegidos) {
     const m = menus.find(x => x.id === id);
     if (!m) continue;
     const plato = { id: nuevoId(), nombre: m.nombre };
