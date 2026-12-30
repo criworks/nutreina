@@ -22,8 +22,8 @@ export function MetricasDia({ metas, totales, c }: { metas: Metas; totales: Tota
   const pasado = resta < 0;
   const macros = [
     { nombre: "Proteína", letra: "P", valor: totales.prot, meta: metas.prot, color: c.prot, sinExceso: true },
-    ...(metas.pauta && metas.carb != null ? [{ nombre: "Carbohidratos", letra: "C", valor: totales.carb, meta: metas.carb, color: c.carb, sinExceso: false }] : []),
-    ...(metas.pauta && metas.grasa != null ? [{ nombre: "Grasa", letra: "G", valor: totales.grasa, meta: metas.grasa, color: c.fat, sinExceso: false }] : [])
+    ...(metas.carb != null ? [{ nombre: "Carbohidratos", letra: "C", valor: totales.carb, meta: metas.carb, color: c.carb, sinExceso: false }] : []),
+    ...(metas.grasa != null ? [{ nombre: "Grasa", letra: "G", valor: totales.grasa, meta: metas.grasa, color: c.fat, sinExceso: false }] : [])
   ];
 
   return (

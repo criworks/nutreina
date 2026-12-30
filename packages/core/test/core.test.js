@@ -21,7 +21,10 @@ test("en modo cálculo: Mifflin-St Jeor × actividad − déficit", () => {
   cerca(m.tmb, 10 * 73.7 + 6.25 * 169 - 5 * 38 + 5);
   cerca(m.kcal, m.tmb * 1.4 - 350);
   cerca(m.prot, 73.7 * 1.8);
-  assert.equal(m.carb, null);
+  // Lo que queda después de la proteína, repartido como en la pauta (235 g carbos / 65 g grasa).
+  cerca(m.carb * 4 + m.grasa * 9 + m.prot * 4, m.kcal);
+  cerca((m.carb * 4) / (m.grasa * 9), (235 * 4) / (65 * 9));
+  assert.deepEqual([Math.round(m.kcal), Math.round(m.prot), Math.round(m.carb), Math.round(m.grasa)], [1902, 133, 211, 58]);
 });
 
 test("120 g de pollo crudo son 90 g cocidos", () => {
@@ -418,7 +421,7 @@ test("planes: parten con la pauta y el déficit, y el en uso sale del modo", () 
   assert.equal(C.sembrarPlanes(Object.assign({}, perfilPauta, { modo: "calc" })).planActivo, "deficit");
   const d = C.metasPlan(p, p.planes[1]);
   cerca(d.kcal, (10 * 73.7 + 6.25 * 169 - 5 * 38 + 5) * 1.4 - 350);
-  assert.equal(d.carb, null);
+  assert.equal(Math.round(d.carb), 211);
   // metasPlan no cambia el plan en uso
   assert.equal(C.metas(p).kcal, 2000);
 });

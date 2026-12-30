@@ -80,22 +80,29 @@
 
   /* ---------- Metas ---------- */
 
-  // En modo "pauta" mandan las metas de la nutricionista; el cálculo propio
-  // (Mifflin-St Jeor − déficit) es solo una referencia.
+  // En modo "pauta" mandan las metas fijas (las de la nutricionista u otro plan); en
+  // modo "calc", Mifflin-St Jeor × actividad − déficit.
   function metas(p) {
     const tmb = 10 * p.peso + 6.25 * p.estatura - 5 * p.edad + (p.sexo === "F" ? -161 : 5);
     const mant = tmb * p.actividad;
     const base = { tmb, mant, protMin: p.peso * 1.6, protMax: p.peso * 2.0 };
     if (p.modo === "pauta")
       return Object.assign(base, { kcal: p.metaKcal, prot: p.metaProt, carb: p.metaCarb, grasa: p.metaGrasa, pauta: true });
-    return Object.assign(base, { kcal: mant - p.deficit, prot: p.peso * p.protGkg, carb: null, grasa: null, pauta: false });
+    // Con déficit también hay meta de carbos y grasa (pedido de la persona, 2026-12-30: Hoy
+    // muestra siempre los mismos macros). Lo que queda después de la proteína se reparte
+    // entre carbos y grasa en la misma proporción que la pauta de la nutricionista.
+    const kcal = mant - p.deficit, prot = p.peso * p.protGkg;
+    const resto = Math.max(0, kcal - prot * 4);
+    const kc = PERFIL.metaCarb * 4, kg = PERFIL.metaGrasa * 9, parteCarb = kc / (kc + kg);
+    return Object.assign(base, { kcal, prot, carb: resto * parteCarb / 4, grasa: resto * (1 - parteCarb) / 9, pauta: false });
   }
 
   /* ---------- Planes de metas ---------- */
 
   // Un plan es un juego de metas con nombre, para cambiar de una semana a otra (pedido de
   // la persona, 2026-12-25). "pauta" = metas fijas (las de la nutricionista u otras);
-  // "calc" = mantención (Mifflin-St Jeor × actividad) − déficit, con proteína por kg.
+  // "calc" = mantención (Mifflin-St Jeor × actividad) − déficit, con proteína por kg y el
+  // resto repartido entre carbos y grasa como en la pauta.
   // El plan en uso se copia a los campos de siempre del perfil (modo, metaKcal, deficit...),
   // así metas() y la web siguen igual. Al cambiar de plan, lo que valía hasta ayer queda en
   // historialMetas: los días anteriores mantienen las metas que tenían (como un registro

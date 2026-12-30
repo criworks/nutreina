@@ -178,7 +178,11 @@ login, salvo que la persona decida otra cosa.
 - Planes de metas (2026-12-25, pedido por la persona: "hacer semanas diferentes"): Plan → **Planes**
   lista planes con nombre; uno está en uso y pone las metas de Hoy. Parten dos (`Core.sembrarPlanes()`,
   una vez, desde el perfil): "Pauta de la nutricionista" (metas fijas, 2.000 kcal) y "Déficit calórico"
-  (el cálculo del principio: Mifflin × 1,4 − 350, 1,8 g/kg de proteína; sin meta de carbos ni grasa).
+  (el cálculo del principio: Mifflin × 1,4 − 350, 1,8 g/kg de proteína).
+  Hoy muestra **siempre** kcal, proteína, carbos y grasa, sea cual sea el plan (pedido por la persona,
+  2026-12-30: el plan cambia solo las metas). En un plan con déficit, lo que queda después de la
+  proteína se reparte entre carbos y grasa en la proporción de la pauta (235 g / 65 g): 1.902 kcal →
+  P 133 · C 211 · G 58. La web todavía muestra carbos y grasa solo en modo pauta.
   Se crean, editan y borran (no el que está en uso), por `Core.validarPlan()` (déficit > 750 o menos de
   1.200 kcal se avisa, no se impide). El plan en uso se copia a los campos de siempre del perfil
   (`modo`, `metaKcal`..., `deficit`...), así `Core.metas()` y la web no cambian. Cambiar de plan o editar

@@ -112,7 +112,7 @@ function Formulario(p: {
                 <Text style={e.metaTexto}>G {fmt(total.grasa, 1)}</Text>
               </View>
               <Text style={[e.metaTexto, e.quedaria]}>
-                Si lo comes hoy, te quedarían: <Quedaria r={simulacion.restante} pauta={p.metas.pauta} c={t.c} />
+                Si lo comes hoy, te quedarían: <Quedaria r={simulacion.restante} c={t.c} />
               </Text>
             </View>
           )}
@@ -189,8 +189,8 @@ function FilaItem(p: { f: Fila; alimento: Alimento | null; onCambiar: (c: Partia
 }
 
 // Informa, no impide: dice cuánto falta o cuánto se pasaría, nunca bloquea.
-function Quedaria({ r, pauta, c }: { r: Simulacion["restante"]; pauta: boolean; c: Colores }) {
-  const partes: [number | null, string][] = [[r.kcal, "kcal"], [r.prot, "g prot"], ...(pauta ? [[r.carb, "g carbos"], [r.grasa, "g grasa"]] as [number | null, string][] : [])];
+function Quedaria({ r, c }: { r: Simulacion["restante"]; c: Colores }) {
+  const partes: [number | null, string][] = [[r.kcal, "kcal"], [r.prot, "g prot"], [r.carb, "g carbos"], [r.grasa, "g grasa"]];
   return (
     <>
       {partes.filter(([v]) => v != null).map(([v, u], i) => (
