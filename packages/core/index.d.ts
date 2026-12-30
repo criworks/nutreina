@@ -139,6 +139,8 @@ export function totalesDia(registros: Registro[], fecha: string): Totales;
 export function congelarRegistros(registros: Registro[], alimentos: Alimento[]): { registros: Registro[]; migrados: number; huerfanos: number };
 /** La media hora más cercana, "HH:MM" (nunca pasa de "23:30"). */
 export function horaRedondeada(horas: number, minutos: number): string;
+/** La hora escrita ("16:15", "1615", "16.15", "16"), redondeada igual que la de por defecto; null si no es una hora. */
+export function leerHora(texto: string): string | null;
 /** Lo anotado en un día por hora; los registros sin hora van primero (hora null). */
 export function agruparDia(registros: Registro[], fecha: string): BloqueDia[];
 export function simularPlato(totalesActuales: Totales, m: Pick<Metas, Macro>, items: ItemPlato[]): Simulacion;

@@ -314,6 +314,19 @@
     return `${dosDigitos(Math.floor(total / 60))}:${dosDigitos(total % 60)}`;
   }
 
+  // La hora que escribe la persona, redondeada igual que la de por defecto ("16:15" →
+  // "16:30", "16:14" → "16:00"). Acepta "16:15", "16.15", "16,15", "16h15", "16 15",
+  // "1615", "915" y solo la hora ("16"). Devuelve null si no es una hora del día.
+  function leerHora(texto) {
+    const t = String(texto == null ? "" : texto).trim().toLowerCase();
+    let m = t.match(/^(\d{1,2})\s*(?:[:.,h ]\s*(\d{1,2})?)?$/);
+    if (!m) m = t.match(/^(\d{1,2})(\d{2})$/);
+    if (!m) return null;
+    const horas = Number(m[1]), minutos = m[2] == null ? 0 : Number(m[2]);
+    if (horas > 23 || minutos > 59) return null;
+    return horaRedondeada(horas, minutos);
+  }
+
   // Lo anotado en un día, como lo muestra Hoy: bloques por hora (de la más temprana a
   // la más tarde) y, dentro de cada uno, alimentos sueltos y platos (los registros con
   // el mismo plato.id juntos), en el orden en que se anotaron. Los registros sin hora
@@ -596,5 +609,5 @@
     });
   }
 
-  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, menusEnCocido, planesIniciales, sembrarPlanes, validarPlan, activarPlan, guardarPlan, borrarPlan, metasDia, metasPlan, GRAMOS_MAX };
+  return { metas, gramosCocidos, nutrientes, nutrientesRegistro, totalesDia, congelarRegistros, horaRedondeada, leerHora, agruparDia, editarRegistro, validarMenu, simularPlato, registrarComida, validarAlimento, alimentosIniciales, perfilInicial, armarRespaldo, leerRespaldo, registrarPeso, progresoPeso, planNutricionista, sembrarPesoInBody, platosPauta, sembrarPlatosPauta, menusEnCocido, planesIniciales, sembrarPlanes, validarPlan, activarPlan, guardarPlan, borrarPlan, metasDia, metasPlan, GRAMOS_MAX };
 });

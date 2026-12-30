@@ -155,12 +155,15 @@ login, salvo que la persona decida otra cosa.
 - Anotar desde Hoy (diseño de Figma): botón redondo con "Alimentos" y "Platos". Cada uno
   abre una hoja desde abajo con la lista; se marcan uno o varios y "Agregar (n)" los anota
   juntos, en una sola escritura (`anotarAlimentos()` / `anotarMenus()` en el store, todo por
-  `registrarComida()`). Los alimentos pasan antes por "Confirmar gramos" (pedido por la persona,
+  `registrarComida()`). Los alimentos pasan antes por "Confirmar gramos y hora" (pedido por la persona,
   2026-12-25): cada uno parte de su `porcion` (o 100 g), en bloques como los de "Editar plato"
-  (nombre arriba, gramos abajo), y los valores se recalculan con `Core.nutrientes()`. No pide
+  (nombre arriba, gramos abajo), y los valores se recalculan con `Core.nutrientes()`. Cada uno lleva también **su hora** (pedido por la persona, 2026-12-30): parte de la de
+  ahora redondeada y la que se escribe se redondea igual con `Core.leerHora()` (16:15 → 16:30,
+  16:14 → 16:00; acepta "1615" o "16.15"; nunca pasa de 23:30). Los platos pasan por "Confirmar
+  hora", con el mismo tratamiento: una hora por plato, y sus gramos guardados tal cual. No pide
   crudo/cocido: eso ya viene en el alimento (la persona anota "crudo" y "cocido" por separado). Esos gramos valen solo
   para el registro: **el alimento guardado y su porción habitual no se tocan**. Un menú entra
-  tal cual con su nombre como plato.
+  tal cual con su nombre como plato, a la hora confirmada.
 - Alimentos y platos (2026-12-25, pedido por la persona): Plan → **Alimentos** crea, edita y
   borra alimentos (`Core.validarAlimento()`; nombre repetido se avisa) y Plan → **Platos** arma
   platos con ellos (son los menús, `nt_menus`, por `Core.validarMenu()`; otro plato con el mismo

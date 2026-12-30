@@ -63,6 +63,6 @@ export function useDia() {
     quitar: quitarRegistro,
     editar: editarRegistro,
     anotarAlimentos: (entradas: Omit<EntradaComida, "fecha">[]) => anotarAlimentos(entradas.map(en => ({ ...en, fecha }))),
-    anotarMenus: (ids: string[]) => anotarMenus(ids, fecha)
+    anotarMenus: (elegidos: { id: string; hora?: string }[]) => anotarMenus(elegidos, fecha)
   };
 }
